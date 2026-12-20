@@ -32,10 +32,40 @@ chrome.runtime.onInstalled.addListener(async () => {
 chrome.runtime.onStartup.addListener(iniciar);
 function iniciar() {
   chrome.alarms.create('tick', { periodInMinutes: 1, delayInMinutes: 0.1 });
+  verificarAtualizacao(true).catch(() => {});
+}
+
+// ---------- versão nova no GitHub ----------
+// Lê o manifest.json do repositório no máximo a cada 6 h. Se houver versão mais nova: selo no ícone,
+// faixa no popup/painel e um aviso no Telegram (uma vez por versão).
+const ATUALIZACAO_A_CADA_MS = 6 * 3600e3;
+async function verificarAtualizacao(forcar = false) {
+  const atual = chrome.runtime.getManifest().version;
+  const { atualizacao: atu = {} } = await chrome.storage.local.get('atualizacao');
+  if (forcar || !atu.checadoEm || Date.now() - atu.checadoEm > ATUALIZACAO_A_CADA_MS) {
+    atu.checadoEm = Date.now();
+    try {
+      const r = await fetch(SP.REPO_MANIFEST + '?t=' + Date.now(), { cache: 'no-store' });
+      if (r.ok) atu.ultima = (await r.json()).version || atu.ultima;
+    } catch { /* sem internet: tenta depois */ }
+  }
+  const temNova = atu.ultima && SP.compararVersao(atu.ultima, atual) > 0;
+  try {
+    await chrome.action.setBadgeText({ text: temNova ? 'NEW' : '' });
+    if (temNova) await chrome.action.setBadgeBackgroundColor({ color: '#c8901c' });
+    await chrome.action.setTitle({ title: temNova ? `Ajudante do Sal & Pólvora — versão ${atu.ultima} disponível` : 'Ajudante do Sal & Pólvora' });
+  } catch { /* ignora */ }
+  if (temNova && atu.avisadaTelegram !== atu.ultima) {
+    atu.avisadaTelegram = atu.ultima;
+    await enviar(await lerCfg(), [`🆕 <b>Versão ${SP.esc(atu.ultima)} do Ajudante disponível</b> (você tem a ${SP.esc(atual)}).\n` +
+      `<a href="${SP.REPO_ZIP}">Baixar</a> · <a href="${SP.REPO_COMO_ATUALIZAR}">como atualizar</a>`]);
+  }
+  await chrome.storage.local.set({ atualizacao: atu });
 }
 chrome.alarms.onAlarm.addListener(a => {
   if (a.name !== 'tick') return;
   serial(() => tick('alarme')).catch(() => {});
+  verificarAtualizacao().catch(() => {});
 });
 
 chrome.runtime.onMessage.addListener((msg, _sender, responder) => {

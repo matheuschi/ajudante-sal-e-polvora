@@ -114,3 +114,9 @@ label { color: var(--tinta); }
 ::-webkit-scrollbar { width: 10px; height: 10px; }
 ::-webkit-scrollbar-thumb { background: var(--borda); border-radius: 99px; border: 2px solid var(--fundo); }
 ::-webkit-scrollbar-track { background: transparent; }
+
+/* faixa de versão nova */
+.novaVersao{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:0 0 14px;padding:10px 14px;border-radius:var(--raio);
+  background:linear-gradient(135deg,#f6cf5e,#c8901c);color:#3a2306;box-shadow:var(--sombra);font-size:14px}
+.novaVersao span{margin-left:auto;white-space:nowrap}
+.novaVersao a{color:#3a2306;font-weight:700}

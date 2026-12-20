@@ -4,7 +4,8 @@ document.getElementById('abrir').onclick = () => abrir();
 document.querySelectorAll('[data-aba]').forEach(b => b.onclick = () => abrir(b.dataset.aba));
 
 (async () => {
-  const { snapshot, st = {}, nomesItens } = await chrome.storage.local.get(['snapshot', 'st', 'nomesItens']);
+  const { snapshot, st = {}, nomesItens, atualizacao } = await chrome.storage.local.get(['snapshot', 'st', 'nomesItens', 'atualizacao']);
+  document.getElementById('atualizacao').innerHTML = SP.faixaAtualizacao(atualizacao, chrome.runtime.getManifest().version);
   const s = document.getElementById('status');
   if (st.status) { s.textContent = st.status.ok ? '● conectado' : '⚠ ' + st.status.msg; s.className = 'status ' + (st.status.ok ? 'ok' : 'erro'); }
   const bf = document.getElementById('farm');

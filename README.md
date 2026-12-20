@@ -31,6 +31,8 @@ Ela **só lê** dados — não clica nem joga por você.
 6. Abra o jogo em https://salepolvora.com.br/jogar e faça login.
 
 ### Atualizar para uma versão nova
+Quando sai versão nova, a extensão avisa sozinha (ela confere este repositório a cada 6 h):
+o ícone ganha o selo **NEW**, aparece uma faixa no popup e no painel e chega uma mensagem no Telegram.
 Baixe o ZIP de novo, substitua os arquivos da mesma pasta e clique no ↻ da extensão em `chrome://extensions`.
 Depois dê F5 na aba do jogo. Suas configurações (Telegram, avisos) continuam salvas.
 

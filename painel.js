@@ -23,6 +23,8 @@ let ST = {};
 
 async function carregarSnapshot() {
   const { snapshot, st, nomesItens } = { ...(await store.get('snapshot')), ...(await store.get('st')), ...(await store.get('nomesItens')) };
+  const { atualizacao } = await store.get('atualizacao');
+  $('#atualizacao').innerHTML = SP.faixaAtualizacao(atualizacao, temChrome ? chrome.runtime.getManifest().version : '0');
   ST = st || {};
   NOMES = nomesItens?.mapa || NOMES;
   if (snapshot?.dados) N = snapshot.dados;

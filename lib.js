@@ -4,6 +4,23 @@
 const SP = (() => {
   const API = 'https://api.salepolvora.com.br/v1';
   const SITE = 'https://salepolvora.com.br';
+  // atualizações: a extensão compara a versão dela com a do GitHub
+  const REPO = 'https://github.com/matheuschi/ajudante-sal-e-polvora';
+  const REPO_MANIFEST = 'https://raw.githubusercontent.com/matheuschi/ajudante-sal-e-polvora/main/manifest.json';
+  const REPO_ZIP = REPO + '/archive/refs/heads/main.zip';
+  const REPO_COMO_ATUALIZAR = REPO + '#atualizar-para-uma-vers%C3%A3o-nova';
+  // 1 se a > b, -1 se a < b, 0 se iguais ("0.4.10" > "0.4.9")
+  function compararVersao(a, b) {
+    const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number);
+    for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d > 0 ? 1 : -1; }
+    return 0;
+  }
+  // faixa "versão nova" para popup e painel (vazio se está em dia)
+  function faixaAtualizacao(atu, atual) {
+    if (!atu?.ultima || compararVersao(atu.ultima, atual) <= 0) return '';
+    return `<div class="novaVersao">🆕 <b>Versão ${esc(atu.ultima)} disponível</b> (você tem a ${esc(atual)})
+      <span><a href="${REPO_ZIP}" target="_blank">⬇ Baixar</a> · <a href="${REPO_COMO_ATUALIZAR}" target="_blank">como atualizar</a></span></div>`;
+  }
 
   const CFG_PADRAO = {
     telegramToken: '',
@@ -240,7 +257,7 @@ const SP = (() => {
   }
 
   return {
-    API, SITE, CFG_PADRAO, NOMES_PROFISSAO, NOMES_ZONA, nomeZona, situacaoDaAba, NOMES_PREDIO, PREDIOS_PRODUCAO, EMOJI_RARIDADE,
+    API, SITE, REPO, REPO_MANIFEST, REPO_ZIP, REPO_COMO_ATUALIZAR, compararVersao, faixaAtualizacao, CFG_PADRAO, NOMES_PROFISSAO, NOMES_ZONA, nomeZona, situacaoDaAba, NOMES_PREDIO, PREDIOS_PRODUCAO, EMOJI_RARIDADE,
     chave, bonito, nomeItem, fmtN, fmtDur, fmtHora, fmtQuando, esc,
     telegram, detectarChat, carregarNomesDaWiki, resumoDaViagem, textoDoRelatorio, produtoDaEncomenda, raridadesDoDiario
   };
