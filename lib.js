@@ -45,6 +45,8 @@ const SP = (() => {
       sessao: true,         // avisar quando a sessão do jogo cair
       chamada: true,        // lembrar da Chamada do dia se ainda não pegou
       chamadaHora: 20,      // a partir de que hora lembrar
+      resumoDia: true,      // resumo do dia no Telegram
+      resumoHora: 23,       // a que horas mandar o resumo do dia (0–23)
       armazemPct: 90,       // armazém passou de X% dos lugares (0 = desligado)
       relatorioMinMin: 5,   // viagens mais curtas que N min só geram relatório se vier relíquia (0 = sempre)
       bossGlobal: true,     // Boss Global (Galeão Fantasma / Leviatã Abissal): aviso do Papagaio, surgiu e resultado

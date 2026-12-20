@@ -92,6 +92,12 @@ chrome.runtime.onMessage.addListener((msg, _sender, responder) => {
     } else if (msg.tipo === 'papagaioAchado') {
       await serial(() => achadoDoPapagaio(msg));
       responder({ ok: true });
+    } else if (msg.tipo === 'resumoAgora') {
+      // prévia: manda o resumo de agora sem zerar a contagem do dia
+      const { st = {}, snapshot } = await chrome.storage.local.get(['st', 'snapshot']);
+      if (!st.resumo || !snapshot?.dados) return responder({ ok: false, erro: 'Ainda sem dados: abra o jogo e espere uma leitura.' });
+      const txt = await textoDoResumo(st.resumo, snapshot.dados, await nomes(), Date.now(), true);
+      responder(await SP.telegram(await lerCfg(), txt));
     } else if (msg.tipo === 'atualizarAgora') {
       await serial(() => tick('manual', true));
       responder({ ok: true });
@@ -289,6 +295,7 @@ async function processar(n, origem) {
     // ---------- obras e produção ----------
     for (const [id, pr] of Object.entries(n.porto?.predios || {})) {
       const nome = SP.NOMES_PREDIO[id] || SP.bonito(id);
+      if (cruzou(pr.obraFimMs)) anotarObra(st, `${nome} ${(pr.nivel || 0) + 1}`);
       if (A.obras && cruzou(pr.obraFimMs)) msgs.push(`🏗️ Obra pronta: <b>${SP.esc(nome)}</b> nível ${(pr.nivel || 0) + 1}.`);
       if (A.producaoHoras > 0 && SP.PREDIOS_PRODUCAO.includes(id) && cruzou((pr.coletadoMs || 0) + A.producaoHoras * 3600e3)) {
         msgs.push(`🧺 ${SP.esc(nome)}: ${A.producaoHoras} h desde a última coleta — passe para coletar.`);
@@ -354,9 +361,96 @@ async function processar(n, origem) {
   st.proximoEventoMs = proximoEvento(n, st, A, agora);
   st.status = { ok: true, msg: 'Conectado', em: Date.now(), origem };
   st.avisouSessao = false;
+  const resumo = await resumoDoDia(st, n, A, nm);
   await chrome.storage.local.set({ st, snapshot: { em: Date.now(), dados: n } });
 
   if (msgs.length) await enviar(cfg, msgs);
+  if (resumo) await enviar(cfg, [resumo]);
+}
+
+// ---------- Resumo do dia ----------
+// Uma janela vai de um resumo ao outro (às resumoHora). Guarda o nível e o XP total no começo da janela
+// e as obras que terminaram; as viagens vêm do histórico. Se o PC estava desligado na hora, manda quando voltar.
+function proximaHoraDoResumo(depoisDe, hora) {
+  const d = new Date(depoisDe);
+  d.setHours(Math.min(23, Math.max(0, hora | 0)), 0, 0, 0);
+  if (d.getTime() <= depoisDe) d.setDate(d.getDate() + 1);
+  return d.getTime();
+}
+function novaJanela(n, desdeMs, hora) {
+  return { desdeMs, venceMs: proximaHoraDoResumo(desdeMs, hora), nivel: n.navio?.nivel, xp: n.navio?.xp,
+    casco: n.navio?.nivelDoCasco?.nivel, obras: [] };
+}
+function anotarObra(st, txt) {
+  if (st.resumo) st.resumo.obras = [...(st.resumo.obras || []), txt].slice(-30);
+}
+async function resumoDoDia(st, n, A, nm) {
+  const agora = Date.now();
+  if (!n.navio) return null;
+  if (!st.resumo || st.resumo.hora !== A.resumoHora) {
+    const desde = st.resumo?.desdeMs || agora;
+    st.resumo = { ...novaJanela(n, desde, A.resumoHora), ...(st.resumo ? { nivel: st.resumo.nivel, xp: st.resumo.xp, casco: st.resumo.casco, obras: st.resumo.obras } : {}), hora: A.resumoHora };
+    return null;
+  }
+  if (agora < st.resumo.venceMs) return null;
+  const txt = A.resumoDia ? await textoDoResumo(st.resumo, n, nm, agora, false) : null;
+  st.resumo = { ...novaJanela(n, agora, A.resumoHora), hora: A.resumoHora };
+  return txt;
+}
+function xpPorHora(viagens) {
+  const ms = viagens.reduce((a, v) => a + Math.max(0, (v.chegadaMs || 0) - (v.partidaMs || 0)), 0);
+  return ms > 0 ? viagens.reduce((a, v) => a + (v.xp || 0), 0) / (ms / 3600e3) : 0;
+}
+// "faltam X de XP para o nível N+1 · ~T de mar no seu ritmo"
+function linhaProximoNivel(nav, porHora) {
+  if (!nav?.xpDoNivel) return '';
+  const falta = Math.max(0, nav.xpDoNivel - (nav.xpNoNivel || 0));
+  const pct = Math.floor(100 * (nav.xpNoNivel || 0) / nav.xpDoNivel);
+  return `🎯 Nível ${nav.nivel + 1}: faltam <b>${SP.fmtN(falta)}</b> de XP (${pct}% feito)` +
+    (porHora > 0 ? ` · ~<b>${SP.fmtDur(falta / porHora * 3600e3)}</b> de mar no ritmo de ${SP.fmtN(porHora)}/h` : '');
+}
+async function textoDoResumo(R, n, nm, agora, previa) {
+  const { viagens = [] } = await chrome.storage.local.get('viagens');
+  const vs = viagens.filter(v => v.chegadaMs > R.desdeMs && v.chegadaMs <= agora);
+  const nav = n.navio || {};
+  // dia parado (sem viagem, sem XP, sem obra): não manda nada, a não ser na prévia
+  if (!previa && !vs.length && !R.obras?.length && !(nav.xp > R.xp)) return null;
+  const L = [];
+  const dia = new Date(agora).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+  L.push(`📅 <b>${previa ? 'Resumo até agora' : 'Resumo do dia'} — ${dia}</b> <i>(desde ${SP.fmtQuando(R.desdeMs)})</i>`);
+  // nível
+  const ganhouXp = Number.isFinite(R.xp) && Number.isFinite(nav.xp) ? nav.xp - R.xp : vs.reduce((a, v) => a + (v.xp || 0), 0);
+  const subiu = (nav.nivel || 0) - (R.nivel || nav.nivel || 0);
+  L.push(`⭐ Capitão nível <b>${nav.nivel ?? '?'}</b>${subiu > 0 ? ` (+${subiu} 🎉)` : ''} · XP +${SP.fmtN(ganhouXp)}`);
+  const casco = nav.nivelDoCasco;
+  if (casco?.nivel) { const sc = casco.nivel - (R.casco || casco.nivel); L.push(`⛵ Navio nível <b>${casco.nivel}</b>${sc > 0 ? ` (+${sc})` : ''}`); }
+  const ritmo = xpPorHora(vs) || xpPorHora(viagens.filter(v => v.chegadaMs > agora - 7 * 86400e3));
+  const prox = linhaProximoNivel(nav, ritmo);
+  if (prox) L.push(prox);
+  // viagens
+  L.push('');
+  if (vs.length) {
+    const horas = vs.reduce((a, v) => a + Math.max(0, v.chegadaMs - v.partidaMs), 0) / 3600e3;
+    const caca = vs.filter(v => SP.modoDaViagem(v) === 'caca').length, pesca = vs.length - caca;
+    const ouro = vs.reduce((a, v) => a + (v.ouroEventos || 0), 0);
+    L.push(`⛵ <b>${vs.length}</b> viagem(ns) · ${horas.toFixed(1).replace('.', ',')} h no mar` + (caca && pesca ? ` (⚔️ ${caca} caça · 🎣 ${pesca} pesca)` : caca ? ' (⚔️ caça)' : ' (🎣 pesca)'));
+    L.push(`📈 XP/h ${SP.fmtN(xpPorHora(vs))} · 💰 ouro dos eventos +${SP.fmtN(ouro)}`);
+    const melhor = vs.filter(v => v.chegadaMs - v.partidaMs > 10 * 60e3).sort((a, b) => xpPorHora([b]) - xpPorHora([a]))[0];
+    if (melhor) L.push(`🏅 Melhor viagem: ${SP.esc(SP.nomeZona(melhor.zona))} (${SP.NOME_MODO[SP.modoDaViagem(melhor)]}) · ${SP.fmtN(xpPorHora([melhor]))} XP/h`);
+    // drops
+    const soma = {};
+    for (const v of vs) for (const [id, q] of Object.entries(v.coletado || {})) soma[id] = (soma[id] || 0) + (Number(q) || 0);
+    const lista = pre => Object.entries(soma).filter(([id]) => id.startsWith(pre)).map(([id, q]) => `${SP.esc(SP.nomeItem(id, nm).replace(/^(Planta|Peça): /, ''))}${q > 1 ? ' ×' + q : ''}`);
+    const rels = vs.flatMap(v => Array.isArray(v.reliquias) ? v.reliquias : []).map(r => SP.esc(SP.nomeItem(typeof r === 'string' ? r : (r?.id || r?.item || '?'), nm)));
+    const plantas = lista('planta:'), pecas = lista('peca:');
+    if (plantas.length) L.push(`🌱 Plantas: ${plantas.join(', ')}`);
+    if (pecas.length) L.push(`⚙️ Peças: ${pecas.join(', ')}`);
+    if (rels.length) L.push(`🏺 Relíquias: ${rels.join(', ')}`);
+    const top = Object.entries(soma).filter(([id]) => !/^(planta|peca):/.test(id)).sort((a, b) => b[1] - a[1]).slice(0, 8);
+    if (top.length) L.push(`📦 Mais vieram: ${top.map(([id, q]) => `${SP.esc(SP.nomeItem(id, nm))} ×${SP.fmtN(q)}`).join(', ')}`);
+  } else L.push('⛵ Nenhuma viagem terminou neste período.');
+  if (R.obras?.length) L.push(`🏗️ Obras prontas: ${R.obras.map(SP.esc).join(', ')}`);
+  return L.join('\n');
 }
 
 // ---------- Seus drops: planta, peça e relíquia ----------

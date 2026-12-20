@@ -22,6 +22,7 @@ document.querySelectorAll('[data-aba]').forEach(b => b.onclick = () => abrir(b.d
   const L = [];
   const lin = (a, b) => `<div class="linha"><span>${a}</span><span class="n">${b}</span></div>`;
   { const [t, c] = SP.situacaoDaAba(st, agora); L.push(lin('🦜 Papagaio', `<span class="${c}">${t}</span>`)); }
+  if (n.navio?.xpDoNivel) L.push(lin(`⭐ Nível ${n.navio.nivel}`, `faltam ${SP.fmtN(Math.max(0, n.navio.xpDoNivel - n.navio.xpNoNivel))} XP`));
   const v = n.viagem;
   if (v) {
     const fase = { navegando: 'indo', patrulha: 'na zona', voltando: 'voltando', atracado: 'atracado' }[v.fase] || v.fase;

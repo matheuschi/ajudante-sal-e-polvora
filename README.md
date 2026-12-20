@@ -11,6 +11,8 @@ Extensão do Chrome que lê os dados da **sua** conta (a mesma API que o jogo us
   e quando o **Papagaio** anuncia que alguém pegou planta lendária, peça ou relíquia (precisa do jogo aberto no Chrome).
   Cada aviso liga e desliga em Telegram e avisos; todos vêm ligados.
   Opcionais: baú do navio acima de X%, casco abaixo de X%, lembrete de coletar a produção, prato da Taverna acabou.
+- 📅 **Resumo do dia no Telegram** (às 23 h, dá para mudar a hora): XP e níveis ganhos, viagens de caça e pesca, XP/h, melhor viagem, plantas, peças e relíquias, o que mais veio, obras prontas e quanto falta para o próximo nível (com o tempo de mar no seu ritmo). Botão "Mandar resumo do dia agora" para ver como está.
+- ⭐ **Nível**: na aba Situação e no popup, quanto falta de XP para o próximo nível do capitão e do navio.
 - 📦 **Relatório de cada viagem**: o que veio (com raridade e quantidade por hora), XP, ouro, gasto de provisões/iscas, o que não coube.
 - 🏺 **Modo farm de relíquia** (botão no popup e no painel): conta os Mapas de ilha gastos (pelo estoque do armazém; mapa feito na Cartografia não conta), as viagens e quais relíquias saíram. Ao encerrar, manda o resumo no Telegram.
   Viagens com menos de 5 min não geram relatório, a não ser que saia relíquia (dá para mudar em Telegram → avisos).

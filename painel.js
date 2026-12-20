@@ -70,6 +70,25 @@ function renderStatus() {
   const agora = Date.now();
   const nm = id => SP.esc(SP.nomeItem(id, NOMES));
 
+  // nível: o jogo dá o XP que você tem no nível e quanto ele pede; o tempo usa o seu XP/h dos últimos 7 dias
+  {
+    const barra = (no, de) => `<div class="prog" style="width:100%;margin:4px 0 8px"><i style="width:${Math.min(100, Math.round(100 * no / Math.max(1, de)))}%"></i></div>`;
+    const vs7 = VIAGENS.filter(x => x.chegadaMs > agora - 7 * 86400e3);
+    const ms = vs7.reduce((a, x) => a + Math.max(0, x.chegadaMs - x.partidaMs), 0);
+    const porHora = ms ? vs7.reduce((a, x) => a + (x.xp || 0), 0) / (ms / 3600e3) : 0;
+    const nv = N.navio || {}, cs = nv.nivelDoCasco;
+    let h = '';
+    if (nv.xpDoNivel) {
+      const falta = Math.max(0, nv.xpDoNivel - nv.xpNoNivel);
+      h += linha(`<b>Capitão ${nv.nivel}</b>`, `${SP.fmtN(nv.xpNoNivel)} / ${SP.fmtN(nv.xpDoNivel)}`) + barra(nv.xpNoNivel, nv.xpDoNivel) +
+        linha(`Faltam para o ${nv.nivel + 1}`, SP.fmtN(falta), 'ok') +
+        (porHora ? linha('No seu ritmo (7 dias)', `~${SP.fmtDur(falta / porHora * 3600e3)} de mar · ${SP.fmtN(porHora)} XP/h`) : '');
+    }
+    if (cs?.xpDoNivel) h += linha(`<b>Navio ${cs.nivel}</b>`, `${SP.fmtN(cs.xpNoNivel)} / ${SP.fmtN(cs.xpDoNivel)}`) + barra(cs.xpNoNivel, cs.xpDoNivel) +
+      linha(`Faltam para o ${cs.nivel + 1}`, SP.fmtN(Math.max(0, cs.xpDoNivel - cs.xpNoNivel)));
+    $('#stNivel').innerHTML = h || vazio('Sem dados de nível.');
+  }
+
   // viagem
   const v = N.viagem;
   if (v) {
@@ -447,6 +466,8 @@ const ROTULOS = {
   chamada: 'Lembrar da Chamada do dia se ainda não pegou',
   chamadaHora: 'A partir de que hora lembrar da Chamada (0–23)',
   armazemPct: 'Armazém passou de N% dos lugares (0 = não)',
+  resumoDia: '📅 Resumo do dia no Telegram (XP, níveis, viagens, drops, obras e quanto falta para o próximo nível)',
+  resumoHora: 'A que horas mandar o resumo do dia (0–23)',
   relatorioMinMin: 'Relatório só de viagens com N min ou mais (as curtas só avisam se vier relíquia; 0 = todas)',
   bossGlobal: 'Boss Global: aviso do Papagaio (5 min antes), quando surgir e o seu resultado',
   minhaPlanta: '🌱 Você pegou uma planta (qualquer raridade)',
@@ -492,6 +513,11 @@ $('#tgTestar').onclick = async () => {
   const cfg = await salvarCfg();
   const r = await SP.telegram(cfg, '🧭 <b>Ajudante do Sal &amp; Pólvora</b>\nTudo certo! Os avisos vão chegar aqui.');
   $('#tgMsg').textContent = r.ok ? 'Mensagem enviada ✔' : 'Erro: ' + r.erro;
+};
+$('#tgResumo').onclick = async () => {
+  await salvarCfg();
+  const r = await mandar({ tipo: 'resumoAgora' });
+  $('#tgMsg').textContent = r?.ok ? 'Resumo enviado ✔ (a contagem do dia continua)' : 'Erro: ' + (r?.erro || '?');
 };
 $('#tgUltima').onclick = async () => {
   await salvarCfg();
