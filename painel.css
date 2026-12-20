@@ -120,3 +120,13 @@ label { color: var(--tinta); }
   background:linear-gradient(135deg,#f6cf5e,#c8901c);color:#3a2306;box-shadow:var(--sombra);font-size:14px}
 .novaVersao span{margin-left:auto;white-space:nowrap}
 .novaVersao a{color:#3a2306;font-weight:700}
+
+/* apoiar */
+button.apoiar{background:linear-gradient(180deg,#f6cf5e,#c8901c);color:#3a2306;border:0;font-weight:700}
+dialog.apoio{max-width:440px;border:2px solid var(--latao);border-radius:var(--raio);background:var(--cartao);color:var(--tinta);padding:20px 22px;box-shadow:var(--sombra)}
+dialog.apoio::backdrop{background:rgba(10,14,24,.55)}
+dialog.apoio p{margin:6px 0 12px;line-height:1.45}
+.formaApoio{border:1px solid var(--borda);border-radius:10px;padding:10px 12px;margin-bottom:10px}
+.chavePix{display:flex;align-items:center;gap:10px;margin-top:8px}
+.chavePix{flex-wrap:wrap}
+.chavePix code{font-size:13px;font-weight:700;user-select:all;word-break:break-all}

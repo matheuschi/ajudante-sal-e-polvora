@@ -6,6 +6,8 @@ const SP = (() => {
   const SITE = 'https://salepolvora.com.br';
   // atualizações: a extensão compara a versão dela com a do GitHub
   const REPO = 'https://github.com/matheuschi/ajudante-sal-e-polvora';
+  // apoio ao projeto (botão 💛 Apoiar)
+  const APOIO = { pix: '446c7438-fbb4-4d83-95dd-54a5960ddbb0', capitao: 'CloudBr' };
   const REPO_MANIFEST = 'https://raw.githubusercontent.com/matheuschi/ajudante-sal-e-polvora/main/manifest.json';
   const REPO_ZIP = REPO + '/archive/refs/heads/main.zip';
   const REPO_COMO_ATUALIZAR = REPO + '#atualizar-para-uma-vers%C3%A3o-nova';
@@ -267,7 +269,7 @@ const SP = (() => {
   }
 
   return {
-    API, SITE, REPO, REPO_MANIFEST, REPO_ZIP, REPO_COMO_ATUALIZAR, compararVersao, faixaAtualizacao, CFG_PADRAO, NOMES_PROFISSAO, NOMES_ZONA, nomeZona, situacaoDaAba, NOMES_PREDIO, PREDIOS_PRODUCAO, EMOJI_RARIDADE,
+    API, SITE, APOIO, REPO, REPO_MANIFEST, REPO_ZIP, REPO_COMO_ATUALIZAR, compararVersao, faixaAtualizacao, CFG_PADRAO, NOMES_PROFISSAO, NOMES_ZONA, nomeZona, situacaoDaAba, NOMES_PREDIO, PREDIOS_PRODUCAO, EMOJI_RARIDADE,
     modoDaViagem, NOME_MODO, chave, bonito, nomeItem, fmtN, fmtDur, fmtHora, fmtQuando, esc,
     telegram, detectarChat, carregarNomesDaWiki, resumoDaViagem, textoDoRelatorio, produtoDaEncomenda, raridadesDoDiario
   };

@@ -10,6 +10,7 @@
   <header>
     <h1>🧭 Ajudante do Sal &amp; Pólvora <small>painel do capitão</small></h1>
     <span id="status" class="status">…</span>
+    <button id="btApoiar" class="apoiar">💛 Apoiar</button>
     <button id="btAtualizar" class="sec">Atualizar agora</button>
   </header>
   <nav>
@@ -124,6 +125,21 @@
       </div>
     </section>
   </main>
+
+  <dialog id="dlgApoio" class="apoio">
+    <h2>💛 Apoie o Ajudante</h2>
+    <p>A extensão é de graça e feita nas horas vagas. Se ela te ajuda, qualquer contribuição mantém o projeto andando. Obrigado!</p>
+    <div class="formaApoio">
+      <b>💸 PIX</b> <span class="suave">(chave aleatória)</span>
+      <div class="chavePix"><code id="apPix"></code><button id="apCopiar" class="sec">Copiar chave</button></div>
+      <span id="apMsg" class="msg"></span>
+    </div>
+    <div class="formaApoio">
+      <b>💎 Diamantes no jogo</b>
+      <p>Mande uma PM para <b id="apCapitao"></b> no Sal &amp; Pólvora e combine a doação de diamantes.</p>
+    </div>
+    <div class="barra"><button id="apFechar">Fechar</button></div>
+  </dialog>
   <script src="lib.js"></script>
   <script src="painel.js"></script>
 </body>

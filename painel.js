@@ -16,6 +16,18 @@ $$('nav button').forEach(b => b.onclick = () => {
 });
 if (location.hash) $(`nav button[data-aba="${location.hash.slice(1)}"]`)?.click();
 
+// ------------------------------------------------------------------ apoiar
+$('#apPix').textContent = SP.APOIO.pix;
+$('#apCapitao').textContent = SP.APOIO.capitao;
+$('#btApoiar').onclick = () => $('#dlgApoio').showModal();
+$('#apFechar').onclick = () => $('#dlgApoio').close();
+$('#dlgApoio').onclick = e => { if (e.target === $('#dlgApoio')) $('#dlgApoio').close(); };
+$('#apCopiar').onclick = async () => {
+  try { await navigator.clipboard.writeText(SP.APOIO.pix); $('#apMsg').textContent = 'Chave copiada ✔ Cole no app do banco, em PIX → chave aleatória.'; }
+  catch { $('#apMsg').textContent = 'Não consegui copiar: selecione o número acima.'; }
+};
+if (location.hash === '#apoiar') $('#dlgApoio').showModal();
+
 let N = null;          // snapshot do jogo (/v1/eu/navio)
 let NOMES = {};        // nomes dos itens (wiki)
 let WIKI = null;       // custos dos prédios (wiki)

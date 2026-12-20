@@ -61,5 +61,10 @@ Depois dê F5 na aba do jogo. Suas configurações (Telegram, avisos) continuam 
 
 Em `chrome://extensions`, clique no ↻ da extensão e dê F5 na aba do jogo.
 
+## 💛 Apoiar
+A extensão é de graça. Se ela te ajuda, dá para apoiar pelo botão **💛 Apoiar** no painel:
+- **PIX** (chave aleatória): `446c7438-fbb4-4d83-95dd-54a5960ddbb0`
+- **Diamantes no jogo**: mande uma PM para **CloudBr** no Sal & Pólvora.
+
 ---
 Projeto de fã, sem ligação oficial com o Sal & Pólvora.
