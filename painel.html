@@ -79,13 +79,18 @@
           <option value="720">últimos 30 dias</option>
           <option value="0">tudo</option>
         </select></label>
+        <label>Modo <select id="vModo">
+          <option value="">caça e pesca</option>
+          <option value="caca">⚔️ só caça</option>
+          <option value="pesca">🎣 só pesca</option>
+        </select></label>
         <button id="vExportar" class="sec">Exportar CSV</button>
       </div>
       <div class="cartao"><h2>Por zona</h2><table id="tZonas"><thead><tr>
-        <th>Zona</th><th class="n">Viagens</th><th class="n">Horas</th><th class="n">XP/h</th><th class="n">Ouro/h</th><th>Mais vieram (por hora)</th></tr></thead><tbody></tbody></table></div>
+        <th>Zona</th><th>Modo</th><th class="n">Viagens</th><th class="n">Horas</th><th class="n">XP/h</th><th class="n">Ouro/h</th><th>Mais vieram (por hora)</th></tr></thead><tbody></tbody></table></div>
       <div class="cartao"><h2>Total de itens no período</h2><div id="vTotais" class="chips"></div></div>
       <div class="cartao"><h2>Cada viagem</h2><table id="tViagens"><thead><tr>
-        <th>Volta</th><th>Zona</th><th class="n">Duração</th><th class="n">XP</th><th class="n">Ouro</th><th>Itens</th><th></th></tr></thead><tbody></tbody></table></div>
+        <th>Volta</th><th>Zona</th><th>Modo</th><th class="n">Duração</th><th class="n">XP</th><th class="n">Ouro</th><th>Itens</th><th></th></tr></thead><tbody></tbody></table></div>
     </section>
 
     <!-- CONFIG -->

@@ -186,6 +186,16 @@ const SP = (() => {
     return nomes;
   }
 
+  // ---------- caça ou pesca ----------
+  // O modo vem do navio durante a viagem; viagens antigas sem ele: gastou isca = pesca, senão caça.
+  function modoDaViagem(v) {
+    const m = semAcento(String(v?.modo || '')).toLowerCase();
+    if (m.startsWith('pesc')) return 'pesca';
+    if (m.startsWith('cac')) return 'caca';
+    return (v?.iscas || 0) > 0 ? 'pesca' : 'caca';
+  }
+  const NOME_MODO = { caca: '⚔️ Caça', pesca: '🎣 Pesca' };
+
   // ---------- relatório da viagem ----------
   function raridadesDoDiario(diario) {
     const r = {};
@@ -220,7 +230,7 @@ const SP = (() => {
       });
     const totalUn = itens.reduce((s, [, q]) => s + q, 0);
     const L = [];
-    L.push(`⚓ <b>Barco atracou</b> — ${esc(nomeZona(v.zona))}${v.setor ? ' (' + esc(v.setor) + ')' : ''}${v.modo ? ' · ' + esc(v.modo) : ''}`);
+    L.push(`⚓ <b>Barco atracou</b> — ${esc(nomeZona(v.zona))}${v.setor ? ' (' + esc(v.setor) + ')' : ''}${v.modo ? ' · ' + NOME_MODO[modoDaViagem(v)] : ''}`);
     L.push(`⏱ ${fmtDur(dur)} · ⭐ XP +${fmtN(v.xp)} · 💰 eventos +${fmtN(v.ouroEventos)}`);
     if (horas > 0.05) L.push(`📈 por hora: XP ${fmtN(v.xp / horas)} · ouro ${fmtN(v.ouroEventos / horas)}`);
     L.push('');
@@ -258,7 +268,7 @@ const SP = (() => {
 
   return {
     API, SITE, REPO, REPO_MANIFEST, REPO_ZIP, REPO_COMO_ATUALIZAR, compararVersao, faixaAtualizacao, CFG_PADRAO, NOMES_PROFISSAO, NOMES_ZONA, nomeZona, situacaoDaAba, NOMES_PREDIO, PREDIOS_PRODUCAO, EMOJI_RARIDADE,
-    chave, bonito, nomeItem, fmtN, fmtDur, fmtHora, fmtQuando, esc,
+    modoDaViagem, NOME_MODO, chave, bonito, nomeItem, fmtN, fmtDur, fmtHora, fmtQuando, esc,
     telegram, detectarChat, carregarNomesDaWiki, resumoDaViagem, textoDoRelatorio, produtoDaEncomenda, raridadesDoDiario
   };
 })();

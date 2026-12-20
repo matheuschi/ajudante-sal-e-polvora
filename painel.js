@@ -368,23 +368,24 @@ let VIAGENS = [];
 function renderViagens() {
   const horas = +$('#vPeriodo').value;
   const desde = horas ? Date.now() - horas * 3600e3 : 0;
-  const vs = VIAGENS.filter(v => v.chegadaMs >= desde);
+  const modo = $('#vModo').value;
+  const vs = VIAGENS.filter(v => v.chegadaMs >= desde && (!modo || SP.modoDaViagem(v) === modo));
   const nm = id => SP.esc(SP.nomeItem(id, NOMES));
 
   // por zona
   const zonas = {};
   const totais = {};
   for (const v of vs) {
-    const z = zonas[v.zona] ||= { n: 0, ms: 0, xp: 0, ouro: 0, itens: {} };
+    const z = zonas[v.zona + '|' + SP.modoDaViagem(v)] ||= { zona: v.zona, modo: SP.modoDaViagem(v), n: 0, ms: 0, xp: 0, ouro: 0, itens: {} };
     z.n++; z.ms += Math.max(0, v.chegadaMs - v.partidaMs); z.xp += v.xp; z.ouro += v.ouroEventos;
     for (const [id, q] of Object.entries(v.coletado)) { z.itens[id] = (z.itens[id] || 0) + q; totais[id] = (totais[id] || 0) + q; }
   }
-  $('#tZonas tbody').innerHTML = Object.entries(zonas).sort((a, b) => b[1].n - a[1].n).map(([zona, z]) => {
+  $('#tZonas tbody').innerHTML = Object.values(zonas).sort((a, b) => a.modo.localeCompare(b.modo) || b.n - a.n).map(z => {
     const h = z.ms / 3600e3 || 1;
     const top = Object.entries(z.itens).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([id, q]) => `<span class="chip">${nm(id)} ${SP.fmtN(q / h)}/h</span>`).join(' ');
-    return `<tr><td>${SP.esc(SP.bonito(zona))}</td><td class="n">${z.n}</td><td class="n">${(z.ms / 3600e3).toFixed(1)}</td>
+    return `<tr><td>${SP.esc(SP.nomeZona(z.zona))}</td><td>${SP.NOME_MODO[z.modo]}</td><td class="n">${z.n}</td><td class="n">${(z.ms / 3600e3).toFixed(1)}</td>
       <td class="n">${SP.fmtN(z.xp / h)}</td><td class="n">${SP.fmtN(z.ouro / h)}</td><td><div class="chips">${top}</div></td></tr>`;
-  }).join('') || `<tr><td colspan="6" class="suave">Nenhuma viagem registrada no período. Elas aparecem aqui conforme o barco volta.</td></tr>`;
+  }).join('') || `<tr><td colspan="7" class="suave">Nenhuma viagem registrada no período. Elas aparecem aqui conforme o barco volta.</td></tr>`;
 
   $('#vTotais').innerHTML = Object.entries(totais).sort((a, b) => b[1] - a[1])
     .map(([id, q]) => `<span class="chip">${SP.EMOJI_RARIDADE[vs.find(v => v.raridades?.[id])?.raridades[id]] || ''} ${nm(id)} ×${SP.fmtN(q)}</span>`).join('') || vazio('—');
@@ -392,7 +393,7 @@ function renderViagens() {
   $('#tViagens tbody').innerHTML = vs.slice().reverse().map(v => {
     const i = VIAGENS.indexOf(v);
     const top = Object.entries(v.coletado).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([id, q]) => `${nm(id)} ×${SP.fmtN(q)}`).join(', ');
-    return `<tr><td>${SP.fmtQuando(v.chegadaMs)}</td><td>${SP.esc(SP.bonito(v.zona))} ${v.setor || ''}</td><td class="n">${SP.fmtDur(v.chegadaMs - v.partidaMs)}</td>
+    return `<tr><td>${SP.fmtQuando(v.chegadaMs)}</td><td>${SP.esc(SP.nomeZona(v.zona))} ${v.setor || ''}</td><td>${SP.NOME_MODO[SP.modoDaViagem(v)]}</td><td class="n">${SP.fmtDur(v.chegadaMs - v.partidaMs)}</td>
       <td class="n">${SP.fmtN(v.xp)}</td><td class="n">${SP.fmtN(v.ouroEventos)}</td><td class="suave">${top}</td>
       <td><button class="sec" data-reenviar="${i}" title="mandar no Telegram">📨</button></td></tr>`;
   }).join('');
@@ -402,10 +403,11 @@ function renderViagens() {
   });
 }
 $('#vPeriodo').onchange = renderViagens;
+$('#vModo').onchange = renderViagens;
 $('#vExportar').onclick = () => {
   const ids = [...new Set(VIAGENS.flatMap(v => Object.keys(v.coletado)))].sort();
-  const cab = ['partida', 'chegada', 'zona', 'setor', 'minutos', 'xp', 'ouro_eventos', 'provisoes', 'iscas', ...ids];
-  const lin = VIAGENS.map(v => [new Date(v.partidaMs).toISOString(), new Date(v.chegadaMs).toISOString(), v.zona, v.setor,
+  const cab = ['partida', 'chegada', 'zona', 'setor', 'modo', 'minutos', 'xp', 'ouro_eventos', 'provisoes', 'iscas', ...ids];
+  const lin = VIAGENS.map(v => [new Date(v.partidaMs).toISOString(), new Date(v.chegadaMs).toISOString(), v.zona, v.setor, SP.modoDaViagem(v),
     Math.round((v.chegadaMs - v.partidaMs) / 60000), v.xp, v.ouroEventos, v.provisoes, v.iscas, ...ids.map(i => v.coletado[i] || 0)]);
   const csv = [cab, ...lin].map(l => l.join(';')).join('\n');
   const a = document.createElement('a');
