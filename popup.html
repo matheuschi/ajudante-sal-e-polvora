@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <link rel="stylesheet" href="painel.css">
+  <style>
+    body { width: 340px; padding: 0; }
+    .topo { display: flex; align-items: center; gap: 10px; padding: 12px 14px; color: #f4ead6;
+      background: radial-gradient(120% 180% at 0% 0%, var(--topo2), var(--topo1)); border-bottom: 2px solid var(--latao); }
+    .topo b { flex: 1; font-size: 15px; }
+    .topo .status { background: rgba(255,255,255,.1); color: #f4ead6; border: 1px solid rgba(255,255,255,.15); }
+    .topo .status.ok { background: rgba(94,194,130,.18); border-color: rgba(94,194,130,.45); }
+    .topo .status.erro { background: rgba(240,122,106,.2); border-color: rgba(240,122,106,.5); }
+    .corpo { padding: 12px; }
+    .cartao { margin-bottom: 10px; padding: 8px 12px; }
+    .linha { padding: 5px 0; }
+    #farm { width: 100%; margin-bottom: 8px; padding: 9px; }
+    #abrir { width: 100%; margin-bottom: 8px; }
+    .botoes { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .botoes button { padding: 7px 8px; font-size: 13px; }
+  </style>
+</head>
+<body>
+  <div class="topo"><b>🧭 Ajudante</b><span id="status" class="status">…</span></div>
+  <div class="corpo">
+    <div class="cartao" id="resumo"></div>
+    <button id="farm">🏺 Ligar modo farm</button>
+    <button id="abrir" class="sec">📊 Abrir painel</button>
+    <div class="botoes">
+      <button class="sec" data-aba="calc">🏗️ Calculadora</button>
+      <button class="sec" data-aba="viagens">⛵ Viagens</button>
+      <button class="sec" data-aba="status">🧭 Situação</button>
+      <button class="sec" data-aba="config">🔔 Avisos</button>
+    </div>
+  </div>
+  <script src="lib.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

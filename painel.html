@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ajudante do Sal & Pólvora</title>
+  <link rel="stylesheet" href="painel.css">
+</head>
+<body>
+  <header>
+    <h1>🧭 Ajudante do Sal &amp; Pólvora <small>painel do capitão</small></h1>
+    <span id="status" class="status">…</span>
+    <button id="btAtualizar" class="sec">Atualizar agora</button>
+  </header>
+  <nav>
+    <button data-aba="status" class="ativa">Situação</button>
+    <button data-aba="calc">Calculadora de obras</button>
+    <button data-aba="viagens">Viagens</button>
+    <button data-aba="config">Telegram e avisos</button>
+  </nav>
+
+  <main>
+    <!-- SITUAÇÃO -->
+    <section id="aba-status" class="aba ativa">
+      <div class="grade">
+        <div class="cartao"><h2>🏺 Farm de relíquia</h2><div id="stFarm"></div><div class="barra"><button id="btnFarm">Ligar modo farm</button></div></div>
+        <div class="cartao"><h2>⛵ Viagem</h2><div id="stViagem"></div></div>
+        <div class="cartao"><h2>🔨 Ofícios</h2><div id="stOficios"></div></div>
+        <div class="cartao"><h2>🏗️ Obras</h2><div id="stObras"></div></div>
+        <div class="cartao"><h2>🐉 Eventos, Chamada e armazém</h2><div id="stEventos"></div></div>
+        <div class="cartao"><h2>🧺 Produção</h2><div id="stProducao"></div></div>
+        <div class="cartao"><h2>🍲 Pratos e buffs</h2><div id="stBuffs"></div></div>
+        <div class="cartao"><h2>🦜 Últimos anúncios do Papagaio</h2><div id="stPapagaio"></div></div>
+      </div>
+    </section>
+
+    <!-- CALCULADORA -->
+    <section id="aba-calc" class="aba">
+      <p class="dica">Escolha o nível alvo de cada prédio. O custo vem da <a href="https://salepolvora.com.br/wiki/predios" target="_blank">wiki</a>
+        e o que você tem vem do seu armazém. Obras em andamento já contam como pagas.</p>
+      <div class="barra">
+        <button id="cMais1" class="sec">+1 em todos</button>
+        <button id="cMax" class="sec">Tudo até o nível do Centro</button>
+        <button id="cLimpar" class="sec">Limpar</button>
+        <label><input type="checkbox" id="cBau" checked> contar o baú do navio (viagem atual)</label>
+        <label><input type="checkbox" id="cSoFalta"> mostrar só o que falta</label>
+      </div>
+      <div class="duas">
+        <div class="cartao">
+          <table id="tPredios">
+            <thead><tr><th>Prédio</th><th>Atual</th><th>Alvo</th><th class="n">Ouro</th><th class="n">Tempo</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <div class="cartao">
+          <h2>Total</h2>
+          <div id="cResumo"></div>
+          <table id="tMateriais">
+            <thead><tr><th>Material</th><th class="n">Precisa</th><th class="n">Tem</th><th class="n">Falta</th><th></th></tr></thead>
+            <tbody></tbody>
+          </table>
+          <button id="cTelegram" class="sec">Enviar lista do que falta no Telegram</button>
+          <span id="cMsg" class="msg"></span>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIAGENS -->
+    <section id="aba-viagens" class="aba">
+      <div class="barra">
+        <label>Período <select id="vPeriodo">
+          <option value="24">últimas 24 h</option>
+          <option value="168" selected>últimos 7 dias</option>
+          <option value="720">últimos 30 dias</option>
+          <option value="0">tudo</option>
+        </select></label>
+        <button id="vExportar" class="sec">Exportar CSV</button>
+      </div>
+      <div class="cartao"><h2>Por zona</h2><table id="tZonas"><thead><tr>
+        <th>Zona</th><th class="n">Viagens</th><th class="n">Horas</th><th class="n">XP/h</th><th class="n">Ouro/h</th><th>Mais vieram (por hora)</th></tr></thead><tbody></tbody></table></div>
+      <div class="cartao"><h2>Total de itens no período</h2><div id="vTotais" class="chips"></div></div>
+      <div class="cartao"><h2>Cada viagem</h2><table id="tViagens"><thead><tr>
+        <th>Volta</th><th>Zona</th><th class="n">Duração</th><th class="n">XP</th><th class="n">Ouro</th><th>Itens</th><th></th></tr></thead><tbody></tbody></table></div>
+    </section>
+
+    <!-- CONFIG -->
+    <section id="aba-config" class="aba">
+      <div class="duas">
+        <div class="cartao">
+          <h2>Telegram</h2>
+          <ol class="passos">
+            <li>No Telegram, abra o <b>@BotFather</b>, mande <code>/newbot</code> e siga as perguntas.</li>
+            <li>Cole aqui o <b>token</b> que ele te der.</li>
+            <li>Mande um “oi” para o seu bot novo e clique em <b>Detectar meu chat</b>.</li>
+          </ol>
+          <label class="campo">Token do bot <input id="tgToken" type="password" placeholder="123456:ABC..." autocomplete="off"></label>
+          <label class="campo">Chat ID <input id="tgChat" placeholder="detectado automaticamente"></label>
+          <div class="barra">
+            <button id="tgDetectar" class="sec">Detectar meu chat</button>
+            <button id="tgTestar" class="sec">Mandar mensagem de teste</button>
+            <button id="tgUltima" class="sec">Reenviar último relatório</button>
+          </div>
+          <span id="tgMsg" class="msg"></span>
+          <p class="dica">O token fica só neste navegador. Não compartilhe: quem tiver ele controla o seu bot.</p>
+        </div>
+        <div class="cartao">
+          <h2>Avisos</h2>
+          <div id="avisos" class="avisos"></div>
+          <label><input type="checkbox" id="desktop"> também mostrar notificação no Windows</label>
+          <div class="barra"><button id="salvar">Salvar</button><span id="cfgMsg" class="msg"></span></div>
+          <p class="dica">Os avisos funcionam com o Chrome aberto (o jogo pode estar fechado, desde que você continue logado).
+            Com o PC desligado não há como checar — quando ligar, os avisos atrasados chegam juntos.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+  <script src="lib.js"></script>
+  <script src="painel.js"></script>
+</body>
+</html>
