@@ -16,6 +16,7 @@ Extensão do Chrome que lê os dados da **sua** conta (a mesma API que o jogo us
   Viagens com menos de 5 min não geram relatório, a não ser que saia relíquia (dá para mudar em Telegram → avisos).
 - 📊 **Histórico de viagens**: média por zona (XP/h, ouro/h, itens/h), totais por período, exportação em CSV.
 - 🧮 **Calculadora de obras**: escolha vários prédios e o nível alvo; ela soma o custo (da wiki) e mostra quanto falta de cada material com base no seu armazém.
+  Os tempos já vêm com os seus descontos: Mestre Prumo (Canteiro, −5% por nível acima do 2), Caderno (−2,5% com os peixes de um mar completos) e talentos (medidos numa obra em andamento, ou digitados). Os descontos se multiplicam.
 
 Ela **só lê** dados — não clica nem joga por você.
 
@@ -52,7 +53,7 @@ Depois dê F5 na aba do jogo. Suas configurações (Telegram, avisos) continuam 
 - PC desligado ou Chrome fechado = sem avisos. Quando voltar, os avisos atrasados (até 12 h) chegam juntos.
 - Se o Chrome não mandar o cookie de login em segundo plano, o status mostra "Sessão expirou" mesmo logado.
   Nesse caso deixe uma aba do jogo aberta (pode ficar minimizada).
-- Os custos da calculadora vêm da wiki (atualizados uma vez por dia). Os tempos são os da wiki, sem o bônus do Canteiro.
+- Os custos da calculadora vêm da wiki (atualizados uma vez por dia); os tempos são os da wiki com os seus descontos aplicados.
 
 ## Depois de mudar algum arquivo
 

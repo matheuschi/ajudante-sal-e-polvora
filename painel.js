@@ -213,7 +213,36 @@ async function carregarWiki() {
 }
 
 // estado da calculadora: { alvo: {slug: nivel}, bau: bool, soFalta: bool }
-let CALC = { alvo: {}, bau: true, soFalta: false };
+let CALC = { alvo: {}, bau: true, soFalta: false, talentoPct: null };
+
+// ---------- tempo real das obras ----------
+// O jogo aplica os descontos multiplicando (conferido em obras reais: Canteiro 7 e Caderno deram 0,75 × 0,975):
+//   tempo = wiki × (1 − 5% por nível do Canteiro acima do 2) × (1 − talentos) × 0,975 se completou os peixes de um mar
+// O desconto dos talentos não vem nos dados do navio: é medido numa obra em andamento (início e fim) ou digitado.
+function fatoresObra() {
+  const cant = N?.porto?.predios?.canteiro?.nivel || 0;
+  const canteiro = cant > 2 ? 0.05 * (cant - 2) : 0;
+  const mar = N?.porto?.reducaoDeObraDoMar ? 0.025 : 0;
+  const medido = talentoMedido(canteiro, mar);
+  const talento = CALC.talentoPct != null ? CALC.talentoPct / 100 : (medido?.pct ?? 0) / 100;
+  return { canteiro, cantNivel: cant, mar, talento, medido, f: (1 - canteiro) * (1 - talento) * (1 - mar) };
+}
+function talentoMedido(canteiro, mar) {
+  if (!WIKI) return null;
+  const pr = N?.porto?.predios || {};
+  const amostras = [];
+  for (const [slug, p] of Object.entries(pr)) {
+    if (!p.obraInicioMs || !p.obraFimMs || slug === 'centro' || slug === 'farol' || slug === 'canteiro') continue;
+    const nv = (WIKI[slug]?.niveis || []).find(x => x.nivel === (p.nivel || 0) + 1);
+    if (!nv?.min) continue;
+    const real = (p.obraFimMs - p.obraInicioMs) / (nv.min * 60e3);
+    const t = 1 - real / ((1 - canteiro) * (1 - mar));
+    if (t > -0.02 && t < 0.9) amostras.push({ slug, t });
+  }
+  if (!amostras.length) return null;
+  const t = amostras.reduce((a, b) => a + b.t, 0) / amostras.length;
+  return { pct: Math.max(0, Math.round(t * 100)), de: amostras.map(a => SP.NOMES_PREDIO[a.slug] || a.slug) };
+}
 
 function nivelAtual(slug) {
   const p = N?.porto?.predios?.[slug];
@@ -248,6 +277,7 @@ function renderCalc() {
   slugs.sort((a, b) => pos(a) - pos(b) || a.localeCompare(b));
   const tb = $('#tPredios tbody');
   tb.innerHTML = '';
+  const F = fatoresObra();
   for (const slug of slugs) {
     const atual = nivelAtual(slug);
     const max = Math.max(...WIKI[slug].niveis.map(n => n.nivel));
@@ -259,7 +289,7 @@ function renderCalc() {
     tr.innerHTML = `<td>${SP.esc(WIKI[slug].nome)}${p?.obraFimMs > Date.now() ? ' <span class="suave" title="obra em andamento">🏗️</span>' : ''}</td>
       <td class="n">${atual}${!p ? ' <span class="suave">(não tem)</span>' : ''}</td>
       <td><input type="number" min="${atual}" max="${max}" value="${alvo}" data-slug="${slug}"> <span class="suave">/${max}</span></td>
-      <td class="n">${alvo > atual ? SP.fmtN(c.ouro) : ''}</td><td class="n">${alvo > atual ? SP.fmtDur(c.min * 60e3) : ''}</td>`;
+      <td class="n">${alvo > atual ? SP.fmtN(c.ouro) : ''}</td><td class="n">${alvo > atual ? `${SP.fmtDur(c.min * 60e3 * F.f)}<br><span class="suave" style="font-size:11px">wiki ${SP.fmtDur(c.min * 60e3)}</span>` : ''}</td>`;
     tb.appendChild(tr);
   }
   tb.querySelectorAll('input').forEach(i => i.onchange = () => { CALC.alvo[i.dataset.slug] = +i.value; salvarCalc(); renderCalc(); });
@@ -280,13 +310,22 @@ function renderCalc() {
   const centroAlvo = Math.max(nivelAtual('centro'), CALC.alvo.centro ?? 0);
   const acimaDoCentro = slugs.filter(s => s !== 'centro' && (CALC.alvo[s] ?? 0) > centroAlvo && (CALC.alvo[s] ?? 0) > nivelAtual(s));
   const construtores = N?.porto?.construtores || 1;
+  const pc = x => (x * 100).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + '%';
+  $('#cDescontos').innerHTML =
+    linha(`🛠️ Mestre Prumo (Canteiro nível ${F.cantNivel})`, F.canteiro ? '−' + pc(F.canteiro) : 'nada (só a partir do nível 3)') +
+    linha('📖 Caderno: peixes de um mar completos', F.mar ? '−2,5%' : 'ainda não', F.mar ? '' : 'suave') +
+    linha('🗺️ Talentos', '−' + pc(F.talento) + (CALC.talentoPct == null ? (F.medido ? ` <span class="suave">(medido: ${SP.esc(F.medido.de.join(', '))})</span>` : ' <span class="suave">(sem obra rodando para medir)</span>') : ' <span class="suave">(digitado)</span>')) +
+    linha('<b>Tempo final</b>', `<b>${pc(F.f)} do tempo da wiki (−${pc(1 - F.f)})</b>`, 'ok');
+  if (document.activeElement !== $('#cTalento')) $('#cTalento').value = CALC.talentoPct ?? '';
+  $('#cTalento').placeholder = F.medido ? `auto: ${F.medido.pct}` : 'auto';
   $('#cResumo').innerHTML = n ? `
     ${linha('Prédios selecionados', n)}
     ${linha('Ouro', `${SP.fmtN(total.ouro)} <span class="suave">(tem ${SP.fmtN(ouroTem)})</span>`, ouroTem < total.ouro ? 'falta' : 'ok')}
-    ${linha('Tempo somado (wiki, sem bônus)', SP.fmtDur(total.min * 60e3))}
-    ${linha(`Com ${construtores} construtores em paralelo (aprox.)`, SP.fmtDur(total.min * 60e3 / construtores))}
+    ${linha('Tempo somado (com seus descontos)', SP.fmtDur(total.min * 60e3 * F.f), 'ok')}
+    ${linha('<span class="suave">sem desconto (wiki)</span>', SP.fmtDur(total.min * 60e3))}
+    ${linha(`Com ${construtores} construtores em paralelo (aprox.)`, SP.fmtDur(total.min * 60e3 * F.f / construtores))}
     ${acimaDoCentro.length ? `<p class="falta">⚠ Acima do nível do Centro (${centroAlvo}): ${acimaDoCentro.map(s => WIKI[s].nome).join(', ')}</p>` : ''}
-    <p class="dica">O Canteiro deixa as obras mais rápidas; os tempos acima são os da wiki.</p>`
+    `
     : vazio('Escolha um nível alvo maior que o atual em algum prédio.');
 
   const linhas = Object.entries(total.mats).map(([k, q]) => ({ k, q, t: tem[k] || 0 }))
@@ -309,6 +348,7 @@ $('#cMax').onclick = () => { const c = nivelAtual('centro'); for (const s of Obj
 $('#cLimpar').onclick = () => { CALC.alvo = {}; salvarCalc(); renderCalc(); };
 $('#cBau').onchange = e => { CALC.bau = e.target.checked; salvarCalc(); renderCalc(); };
 $('#cSoFalta').onchange = e => { CALC.soFalta = e.target.checked; salvarCalc(); renderCalc(); };
+$('#cTalento').onchange = e => { const v = e.target.value.trim(); CALC.talentoPct = v === '' ? null : Math.min(90, Math.max(0, +v || 0)); salvarCalc(); renderCalc(); };
 $('#cTelegram').onclick = async () => {
   const u = CALC._ultimo;
   if (!u || !u.linhas.length) return ($('#cMsg').textContent = 'Nada selecionado.');

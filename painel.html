@@ -37,13 +37,17 @@
     <!-- CALCULADORA -->
     <section id="aba-calc" class="aba">
       <p class="dica">Escolha o nível alvo de cada prédio. O custo vem da <a href="https://salepolvora.com.br/wiki/predios" target="_blank">wiki</a>
-        e o que você tem vem do seu armazém. Obras em andamento já contam como pagas.</p>
+        e o que você tem vem do seu armazém. Obras em andamento já contam como pagas. Os tempos já descontam Canteiro, Caderno e talentos.</p>
       <div class="barra">
         <button id="cMais1" class="sec">+1 em todos</button>
         <button id="cMax" class="sec">Tudo até o nível do Centro</button>
         <button id="cLimpar" class="sec">Limpar</button>
         <label><input type="checkbox" id="cBau" checked> contar o baú do navio (viagem atual)</label>
         <label><input type="checkbox" id="cSoFalta"> mostrar só o que falta</label>
+      </div>
+      <div class="cartao">
+        <h2>⏱️ Descontos no tempo das obras <label class="suave" style="font-weight:400;font-size:13px;text-transform:none;letter-spacing:0">Talentos: −<input type="number" id="cTalento" min="0" max="90" style="width:96px"> % <span title="Deixe vazio para medir sozinho numa obra em andamento">(vazio = automático)</span></label></h2>
+        <div id="cDescontos"></div>
       </div>
       <div class="duas">
         <div class="cartao">
