@@ -7,7 +7,7 @@ Extensão do Chrome que lê os dados da **sua** conta (a mesma API que o jogo us
   um evento (Serpente / Kraken) vai começar, o escudo PvP acaba, houve encontro PvP, a sessão caiu.
   armazém acima de 90% dos lugares (ou a carga do navio não vai caber), Chamada do dia ainda não pega (a partir das 20 h),
   **Boss Global** (Galeão Fantasma / Leviatã Abissal): o aviso do Papagaio 5 min antes com a zona, quando o boss surge e os seus Baús de Mithril.
-  **Drops**: quando você pega uma planta (qualquer raridade), uma peça ou uma relíquia (ainda no mar, pelo baú do navio),
+  **Drops**: quando você pega uma planta (qualquer raridade), uma peça (ainda no mar, pelo baú do navio) ou uma relíquia (na volta),
   e quando o **Papagaio** anuncia que alguém pegou planta lendária, peça ou relíquia (precisa do jogo aberto no Chrome).
   Cada aviso liga e desliga em Telegram e avisos; todos vêm ligados.
   Opcionais: baú do navio acima de X%, casco abaixo de X%, lembrete de coletar a produção, prato da Taverna acabou.

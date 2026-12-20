@@ -395,7 +395,7 @@ const ROTULOS = {
   bossGlobal: 'Boss Global: aviso do Papagaio (5 min antes), quando surgir e o seu resultado',
   minhaPlanta: '🌱 Você pegou uma planta (qualquer raridade)',
   minhaPeca: '⚙️ Você pegou uma peça',
-  minhaReliquia: '🏺 Você pegou uma relíquia (se o relatório da viagem estiver desligado, ou ainda no mar)',
+  minhaReliquia: '🏺 Você pegou uma relíquia (só quando o relatório da viagem estiver desligado; ligado, ela já sai em destaque nele)',
   papPlanta: '🦜 Papagaio: alguém pegou uma planta lendária',
   papPeca: '🦜 Papagaio: alguém pegou uma peça',
   papReliquia: '🦜 Papagaio: alguém pegou uma relíquia'

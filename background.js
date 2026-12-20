@@ -347,18 +347,17 @@ function verificarDrops(st, n, A, nm, msgs, avisar) {
       if (t && qtd > (vistos[id] || 0)) { novos.push({ id, t, q: qtd - (vistos[id] || 0), rar: rar[id], zona: viagem.zona, ehVolta }); vistos[id] = qtd; }
     }
     const conta = {};
-    // o jogo manda relíquias como lista na volta; no mar pode vir número ou objeto: aceita os três
-    if (Array.isArray(reliquias)) {
+    // Só a lista de relíquias que vem na volta (ultima.reliquias). Em viagem.reliquias o jogo manda
+    // outra coisa: o bônus somado das relíquias que você já tem (xp, ouro, alcance...). Não é drop.
+    if (ehVolta && Array.isArray(reliquias)) {
       for (const r of reliquias) { const id = typeof r === 'string' ? r : (r?.id || r?.reliquia || r?.item || '?'); conta[id] = (conta[id] || 0) + 1; }
-    } else if (reliquias && typeof reliquias === 'object') {
-      for (const [id, q] of Object.entries(reliquias)) if (Number(q) > 0) conta[id] = Number(q);
     }
     for (const [id, qtd] of Object.entries(conta)) {
       const kk = 'reliquia|' + id;
       if (qtd > (vistos[kk] || 0)) { novos.push({ id, t: 'reliquia', q: qtd - (vistos[kk] || 0), zona: viagem.zona, ehVolta }); vistos[kk] = qtd; }
     }
   };
-  olhar(n.viagem, n.viagem?.bau?.itens, n.viagem?.reliquias, false);
+  olhar(n.viagem, n.viagem?.bau?.itens, null, false);
   olhar(n.ultima, n.ultima?.coletado, n.ultima?.reliquias, true);
   st.drops = Object.fromEntries(Object.entries(st.drops).slice(-6));
   if (!avisar) return;
