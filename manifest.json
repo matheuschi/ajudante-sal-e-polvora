@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Ajudante do Sal & Pólvora",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "Avisos no Telegram (barco, ofícios, obras, eventos, drops de planta/peça/relíquia), relatório de cada viagem e calculadora de obras.",
   "permissions": ["storage", "alarms", "notifications"],
   "host_permissions": [

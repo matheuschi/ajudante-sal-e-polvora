@@ -379,7 +379,7 @@ function proximaHoraDoResumo(depoisDe, hora) {
 }
 function novaJanela(n, desdeMs, hora) {
   return { desdeMs, venceMs: proximaHoraDoResumo(desdeMs, hora), nivel: n.navio?.nivel, xp: n.navio?.xp,
-    casco: n.navio?.nivelDoCasco?.nivel, obras: [] };
+    casco: n.navio?.nivelDoCasco?.nivel, ouro: n.navio?.ouro, obras: [] };
 }
 function anotarObra(st, txt) {
   if (st.resumo) st.resumo.obras = [...(st.resumo.obras || []), txt].slice(-30);
@@ -389,9 +389,10 @@ async function resumoDoDia(st, n, A, nm) {
   if (!n.navio) return null;
   if (!st.resumo || st.resumo.hora !== A.resumoHora) {
     const desde = st.resumo?.desdeMs || agora;
-    st.resumo = { ...novaJanela(n, desde, A.resumoHora), ...(st.resumo ? { nivel: st.resumo.nivel, xp: st.resumo.xp, casco: st.resumo.casco, obras: st.resumo.obras } : {}), hora: A.resumoHora };
+    st.resumo = { ...novaJanela(n, desde, A.resumoHora), ...(st.resumo ? { nivel: st.resumo.nivel, xp: st.resumo.xp, casco: st.resumo.casco, ouro: st.resumo.ouro ?? n.navio?.ouro, obras: st.resumo.obras } : {}), hora: A.resumoHora };
     return null;
   }
+  if (st.resumo.ouro == null && Number.isFinite(n.navio.ouro)) st.resumo.ouro = n.navio.ouro;   // janela aberta antes da v0.7
   if (agora < st.resumo.venceMs) return null;
   const txt = A.resumoDia ? await textoDoResumo(st.resumo, n, nm, agora, false) : null;
   st.resumo = { ...novaJanela(n, agora, A.resumoHora), hora: A.resumoHora };
@@ -429,12 +430,23 @@ async function textoDoResumo(R, n, nm, agora, previa) {
   if (prox) L.push(prox);
   // viagens
   L.push('');
+  const fmtH = ms => SP.fmtDur(ms);
+  const ouroDa = v => (v.ouroEventos || 0) + (v.ouroPeixes || 0) + (v.ouroMercante || 0);
   if (vs.length) {
-    const horas = vs.reduce((a, v) => a + Math.max(0, v.chegadaMs - v.partidaMs), 0) / 3600e3;
-    const caca = vs.filter(v => SP.modoDaViagem(v) === 'caca').length, pesca = vs.length - caca;
-    const ouro = vs.reduce((a, v) => a + (v.ouroEventos || 0), 0);
-    L.push(`⛵ <b>${vs.length}</b> viagem(ns) · ${horas.toFixed(1).replace('.', ',')} h no mar` + (caca && pesca ? ` (⚔️ ${caca} caça · 🎣 ${pesca} pesca)` : caca ? ' (⚔️ caça)' : ' (🎣 pesca)'));
-    L.push(`📈 XP/h ${SP.fmtN(xpPorHora(vs))} · 💰 ouro dos eventos +${SP.fmtN(ouro)}`);
+    const ms = vs.reduce((a, v) => a + Math.max(0, v.chegadaMs - v.partidaMs), 0);
+    L.push(`⛵ <b>${vs.length}</b> viagem(ns) · <b>${fmtH(ms)}</b> no mar`);
+    // caça e pesca separados: viagens, horas, XP e ouro de cada modo
+    for (const modo of ['caca', 'pesca']) {
+      const g = vs.filter(v => SP.modoDaViagem(v) === modo);
+      if (!g.length) continue;
+      const gms = g.reduce((a, v) => a + Math.max(0, v.chegadaMs - v.partidaMs), 0);
+      const gxp = g.reduce((a, v) => a + (v.xp || 0), 0);
+      L.push(`${SP.NOME_MODO[modo]}: ${g.length} viagem(ns) · ${fmtH(gms)} · XP +${SP.fmtN(gxp)} (${SP.fmtN(xpPorHora(g))}/h) · 💰 +${SP.fmtN(g.reduce((a, v) => a + ouroDa(v), 0))}`);
+    }
+    // ouro: o que as viagens renderam e o saldo (o saldo inclui o que você gastou e vendeu no dia)
+    const ev = vs.reduce((a, v) => a + (v.ouroEventos || 0), 0), px = vs.reduce((a, v) => a + (v.ouroPeixes || 0), 0), mc = vs.reduce((a, v) => a + (v.ouroMercante || 0), 0);
+    const partes = [`eventos ${SP.fmtN(ev)}`, px ? `peixes ${SP.fmtN(px)}` : '', mc ? `mercante ${SP.fmtN(mc)}` : ''].filter(Boolean);
+    L.push(`💰 Ouro das viagens: <b>+${SP.fmtN(ev + px + mc)}</b> (${partes.join(' · ')})`);
     const melhor = vs.filter(v => v.chegadaMs - v.partidaMs > 10 * 60e3).sort((a, b) => xpPorHora([b]) - xpPorHora([a]))[0];
     if (melhor) L.push(`🏅 Melhor viagem: ${SP.esc(SP.nomeZona(melhor.zona))} (${SP.NOME_MODO[SP.modoDaViagem(melhor)]}) · ${SP.fmtN(xpPorHora([melhor]))} XP/h`);
     // drops
@@ -446,10 +458,22 @@ async function textoDoResumo(R, n, nm, agora, previa) {
     if (plantas.length) L.push(`🌱 Plantas: ${plantas.join(', ')}`);
     if (pecas.length) L.push(`⚙️ Peças: ${pecas.join(', ')}`);
     if (rels.length) L.push(`🏺 Relíquias: ${rels.join(', ')}`);
-    const top = Object.entries(soma).filter(([id]) => !/^(planta|peca):/.test(id)).sort((a, b) => b[1] - a[1]).slice(0, 8);
-    if (top.length) L.push(`📦 Mais vieram: ${top.map(([id, q]) => `${SP.esc(SP.nomeItem(id, nm))} ×${SP.fmtN(q)}`).join(', ')}`);
+    // tudo que veio, do que mais veio para o que menos veio (o Telegram aceita ~4.000 letras por mensagem)
+    const tudo = Object.entries(soma).filter(([id, q]) => q > 0 && !/^(planta|peca):/.test(id)).sort((a, b) => b[1] - a[1]);
+    if (tudo.length) {
+      const un = tudo.reduce((a, [, q]) => a + q, 0);
+      L.push('');
+      L.push(`📦 <b>Tudo que veio</b> (${tudo.length} tipo(s), ${SP.fmtN(un)} unidade(s)):`);
+      const MAX = 80;
+      L.push(tudo.slice(0, MAX).map(([id, q]) => `${SP.esc(SP.nomeItem(id, nm))} ×${SP.fmtN(q)}`).join(' · '));
+      if (tudo.length > MAX) L.push(`… e mais ${tudo.length - MAX} tipo(s)`);
+    }
   } else L.push('⛵ Nenhuma viagem terminou neste período.');
   if (R.obras?.length) L.push(`🏗️ Obras prontas: ${R.obras.map(SP.esc).join(', ')}`);
+  if (Number.isFinite(R.ouro) && Number.isFinite(nav.ouro)) {
+    const d = nav.ouro - R.ouro;
+    L.push(`🏦 Ouro no bolso: ${SP.fmtN(R.ouro)} → <b>${SP.fmtN(nav.ouro)}</b> (${d >= 0 ? '+' : ''}${SP.fmtN(d)}, já com o que você gastou)`);
+  }
   return L.join('\n');
 }
 
@@ -502,10 +526,19 @@ function verificarDrops(st, n, A, nm, msgs, avisar) {
 }
 
 // ---------- Papagaio: achados de outros capitães ----------
+// Nomes dos lendários (o anúncio pode trazer o id do modelo em vez do nome)
+const NAVIOS_LENDARIOS = { 'kraken-negro': 'O Kraken Negro', 'dama-das-brumas': 'Dama das Brumas', 'galeao-ophir': 'Galeão de Ophir',
+  'vento-cortante': 'Vento-Cortante', 'bastiao-abissal': 'Bastião de Ferro Abissal', 'sangue-coral': 'Escuna Sangue & Coral',
+  'arrastao-netuno': 'Arrastão Real Netuno', 'tempestade-sul': 'Tempestade do Sul', 'caravela-estrelas': 'Caravela das Estrelas',
+  'ira-vulcano': 'Ira de Vulcano' };
+function nomeDoNavio(item, nm) {
+  const id = String(item || '').replace(/^(navio|planta|modelo):/, '');
+  return NAVIOS_LENDARIOS[id] || NAVIOS_LENDARIOS[id.replace(/_/g, '-')] || (/[A-ZÀ-Ú ]/.test(id) ? id : SP.nomeItem(id, nm));
+}
 async function achadoDoPapagaio(msg) {
   const cfg = await lerCfg();
   const A = cfg.avisos;
-  const chaveA = { planta: 'papPlanta', peca: 'papPeca', reliquia: 'papReliquia' }[msg.tipoAchado];
+  const chaveA = { planta: 'papPlanta', peca: 'papPeca', reliquia: 'papReliquia', navio_forjado: 'papForja' }[msg.tipoAchado];
   if (!chaveA) return;
   const { st = {} } = await chrome.storage.local.get('st');
   st.achadosIds = st.achadosIds || [];
@@ -519,9 +552,10 @@ async function achadoDoPapagaio(msg) {
   const pessoal = { planta: 'minhaPlanta', peca: 'minhaPeca', reliquia: 'minhaReliquia' }[msg.tipoAchado];
   if (meu && A[pessoal]) return;
   const nm = await nomes();
-  const item = SP.esc(SP.nomeItem(msg.item, nm).replace(/^(Planta|Peça): /, ''));
+  const item = SP.esc(msg.tipoAchado === 'navio_forjado' ? nomeDoNavio(msg.item, nm) : SP.nomeItem(msg.item, nm).replace(/^(Planta|Peça): /, ''));
   const quem = meu ? 'Você' : `<b>${SP.esc(msg.capitao)}</b>`;
   const txt = {
+    navio_forjado: `🦜⚓ <b>Papagaio:</b> ${quem} forjou o navio lendário <b>${item}</b>!`,
     planta: `🦜🌱 <b>Papagaio:</b> ${quem} pegou a planta lendária <b>${item}</b>!`,
     peca: `🦜⚙️ <b>Papagaio:</b> ${quem} pegou a peça <b>${item}</b>!`,
     reliquia: `🦜🏺 <b>Papagaio:</b> ${quem} pegou a relíquia <b>${item}</b>!`

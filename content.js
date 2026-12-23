@@ -26,7 +26,7 @@
       enviar({ tipo: 'bossDoJogo', rodada: e.data.rodada });
     } else if (e.data.tipo === 'papagaioAchado') {
       const { id, tipoAchado, capitao, item } = e.data;
-      if (!['reliquia', 'planta', 'peca'].includes(tipoAchado)) return;
+      if (!['reliquia', 'planta', 'peca', 'navio_forjado'].includes(tipoAchado)) return;
       enviar({ tipo: 'papagaioAchado', id: String(id).slice(0, 160), tipoAchado, capitao: String(capitao).slice(0, 60), item: String(item).slice(0, 80) });
     } else if (e.data.tipo === 'papagaioBoss') {
       const { id, zona, boss, tipoBoss, em, trecho } = e.data;

@@ -139,9 +139,9 @@ function renderStatus() {
   { const [t, c] = SP.situacaoDaAba(ST, agora); $('#stEventos').innerHTML += linha('🦜 Aviso do Papagaio', t, c); }
   renderFarm();
   const pl = (ST.papagaioLog || []).slice(-3).reverse();
-  const ICONE_ACHADO = { planta: '🌱', peca: '⚙️', reliquia: '🏺' };
+  const ICONE_ACHADO = { planta: '🌱', peca: '⚙️', reliquia: '🏺', navio_forjado: '⚓' };
   const ach = (ST.achadosLog || []).slice(-5).reverse();
-  $('#stPapagaio').innerHTML = (ach.length ? ach.map(x => linha(`${ICONE_ACHADO[x.tipo] || ''} ${SP.esc(x.capitao)} · ${nm(x.item)}`, SP.fmtQuando(x.em))).join('') : vazio('Nenhum achado (planta, peça, relíquia) ouvido ainda.'))
+  $('#stPapagaio').innerHTML = (ach.length ? ach.map(x => linha(`${ICONE_ACHADO[x.tipo] || ''} ${SP.esc(x.capitao)} · ${nm(x.item)}`, SP.fmtQuando(x.em))).join('') : vazio('Nenhum achado (planta, peça, relíquia, forja lendária) ouvido ainda.'))
     + (pl.length ? pl.map(x => `<div class="linha"><span>🏴‍☠️ ${SP.fmtQuando(x.em)} · ${SP.esc(SP.nomeZona(x.zona))} · ${x.tipo || 'tipo ?'}</span></div><div class="suave" style="font-family:monospace;font-size:11px;word-break:break-all">${SP.esc(x.trecho || '')}</div>`).join('')
     : vazio('Nenhum aviso de Boss Global capturado ainda.'));
   const b = ST.boss;
@@ -475,7 +475,8 @@ const ROTULOS = {
   minhaReliquia: '🏺 Você pegou uma relíquia (só quando o relatório da viagem estiver desligado; ligado, ela já sai em destaque nele)',
   papPlanta: '🦜 Papagaio: alguém pegou uma planta lendária',
   papPeca: '🦜 Papagaio: alguém pegou uma peça',
-  papReliquia: '🦜 Papagaio: alguém pegou uma relíquia'
+  papReliquia: '🦜 Papagaio: alguém pegou uma relíquia',
+  papForja: '🦜 Papagaio: alguém forjou um navio lendário'
 };
 async function lerCfg() {
   const { cfg } = await store.get('cfg');

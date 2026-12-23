@@ -22,10 +22,10 @@
 
   // ---------- anúncios de achado (relíquia, planta lendária, peça) ----------
   // O jogo recebe { id, tipo, capitao, item, duracaoMs }. Em binário (protobuf) lemos só os campos de texto.
-  const TIPOS_ACHADO = ['reliquia', 'planta', 'peca'];
+  const TIPOS_ACHADO = ['reliquia', 'planta', 'peca', 'navio_forjado'];
   const achadosVistos = new Set();
   const itemValido = (tipo, item) => typeof item === 'string' && item.trim() && item.length <= 80 &&
-    (tipo === 'planta' ? item.startsWith('planta:') : tipo === 'peca' ? item.startsWith('peca:') : !item.includes(':'));
+    (tipo === 'planta' ? item.startsWith('planta:') : tipo === 'peca' ? item.startsWith('peca:') : tipo === 'navio_forjado' ? true : !item.includes(':'));
 
   // lê um protobuf sem saber o esquema: devolve [{n, s, sub}] (s = texto, sub = mensagem interna)
   function lerPb(b, ini, fim, prof) {
@@ -72,7 +72,7 @@
     for (const v of Object.values(o)) acharNoJson(v, saida, prof + 1);
   }
   function analisarAchados(dados, txt) {
-    if (!/reliquia|planta|peca/.test(txt)) return;
+    if (!/reliquia|planta|peca|navio_forjado/.test(txt)) return;
     const achados = [];
     try {
       if (typeof dados === 'string') acharNoJson(JSON.parse(dados), achados);

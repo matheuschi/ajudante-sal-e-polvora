@@ -55,7 +55,8 @@ const SP = (() => {
       minhaReliquia: true,  // você pegou uma relíquia
       papPlanta: true,      // Papagaio: alguém pegou planta lendária
       papPeca: true,        // Papagaio: alguém pegou peça
-      papReliquia: true     // Papagaio: alguém pegou relíquia
+      papReliquia: true,    // Papagaio: alguém pegou relíquia
+      papForja: true        // Papagaio: alguém forjou um navio lendário
     }
   };
 
@@ -217,6 +218,7 @@ const SP = (() => {
       partidaMs: u.partidaMs, chegadaMs: u.chegadaMs, motivo: u.motivo,
       coletado: u.coletado || {}, ficou: u.ficou || {},
       xp: u.xp || 0, ouroEventos: u.ouroEventos || 0,
+      ouroPeixes: u.ouroDosPeixes || 0, ouroMercante: u.ouroDoMercante || 0,
       provisoes: u.provisoes || 0, iscas: u.iscas || 0, kits: u.kitsUsados || 0,
       casco: u.casco, cascoMax: u.cascoMax,
       raridades: raridadesDoDiario(u.diario),
