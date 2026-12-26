@@ -65,8 +65,43 @@ async function verificarAtualizacao(forcar = false) {
 chrome.alarms.onAlarm.addListener(a => {
   if (a.name !== 'tick') return;
   serial(() => tick('alarme')).catch(() => {});
+  serial(() => verificarFantasma()).catch(() => {});
   verificarAtualizacao().catch(() => {});
 });
+
+// ---------- Ilha do Fantasma ----------
+// Emerge às 0h e às 12h (hora do aparelho) e fica 30 min no mapa. Não precisa do jogo: só confere o relógio
+// a cada minuto. Um aviso X min antes e outro quando emerge; se o PC acordar no meio da janela, avisa uma vez.
+const FANTASMA_HORAS = [0, 12], FANTASMA_DURA_MS = 30 * 60e3;
+function janelasDoFantasma(agora) {
+  const r = [];
+  for (const dd of [-1, 0, 1]) for (const h of FANTASMA_HORAS) {
+    const d = new Date(agora); d.setDate(d.getDate() + dd); d.setHours(h, 0, 0, 0); r.push(d.getTime());
+  }
+  return r.sort((a, b) => a - b);
+}
+async function verificarFantasma(agora = Date.now()) {
+  const cfg = await lerCfg(), A = cfg.avisos;
+  if (!A.fantasma) return;
+  const { st = {} } = await chrome.storage.local.get('st');
+  const av = st.fantasma || {};
+  const msgs = [];
+  for (const ini of janelasDoFantasma(agora)) {
+    const fim = ini + FANTASMA_DURA_MS, antes = ini - (A.fantasmaMin || 0) * 60e3;
+    if (A.fantasmaMin > 0 && agora >= antes && agora < ini && av.antes !== ini) {
+      av.antes = ini;
+      msgs.push(`👻 <b>Ilha do Fantasma</b> emerge às <b>${SP.fmtHora(ini)}</b> (em ${SP.fmtDur(ini - agora)}) e fica 30 min. Ofertas raras no Balcão do Capitão Ossada.`);
+    }
+    if (agora >= ini && agora < fim && av.abriu !== ini) {
+      av.abriu = ini; av.antes = ini;
+      msgs.push(`👻 <b>A Ilha do Fantasma emergiu!</b> Fica até as <b>${SP.fmtHora(fim)}</b> (${SP.fmtDur(fim - agora)}). A travessia leva 10 s.`);
+    }
+  }
+  if (!msgs.length) return;
+  st.fantasma = av;
+  await chrome.storage.local.set({ st });
+  await enviar(cfg, msgs);
+}
 
 chrome.runtime.onMessage.addListener((msg, _sender, responder) => {
   (async () => {
@@ -346,6 +381,19 @@ async function processar(n, origem) {
       }
     }
   }
+
+  // ---------- ao vivo: começo da viagem atual e amostras para o ritmo (aba Ao vivo do painel) ----------
+  const va = n.viagem;
+  if (va?.partidaMs && Number.isFinite(n.navio?.xp)) {
+    if (st.vivo?.partidaMs !== va.partidaMs) {
+      // se a extensão só viu a viagem depois de uns minutos, o XP "da viagem" conta a partir daqui
+      st.vivo = { partidaMs: va.partidaMs, xp0: n.navio.xp, desdeMs: agora, parcial: agora - va.partidaMs > 6 * 60e3, amostras: [] };
+    }
+    const am = st.vivo.amostras || (st.vivo.amostras = []);
+    const ult = am[am.length - 1];
+    if (!ult || agora - ult.em >= 15000) am.push({ em: agora, xp: n.navio.xp, ouro: va.ouroEventos || 0 });
+    while (am.length > 2 && agora - am[0].em > 30 * 60e3) am.shift();
+  } else if (!va) st.vivo = null;
 
   // ---------- guarda o estado ----------
   if (primeiraVez) verificarDrops(st, n, A, nm, msgs, false); // só marca o que já estava no baú

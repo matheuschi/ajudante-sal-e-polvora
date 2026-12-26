@@ -32,6 +32,7 @@ let N = null;          // snapshot do jogo (/v1/eu/navio)
 let NOMES = {};        // nomes dos itens (wiki)
 let WIKI = null;       // custos dos prédios (wiki)
 let ST = {};
+let SNAP_EM = 0;    // quando o retrato do navio foi lido
 
 async function carregarSnapshot() {
   const { snapshot, st, nomesItens } = { ...(await store.get('snapshot')), ...(await store.get('st')), ...(await store.get('nomesItens')) };
@@ -39,11 +40,11 @@ async function carregarSnapshot() {
   $('#atualizacao').innerHTML = SP.faixaAtualizacao(atualizacao, temChrome ? chrome.runtime.getManifest().version : '0');
   ST = st || {};
   NOMES = nomesItens?.mapa || NOMES;
-  if (snapshot?.dados) N = snapshot.dados;
+  if (snapshot?.dados) { N = snapshot.dados; SNAP_EM = snapshot.em || 0; }
   if (!N || Date.now() - (snapshot?.em || 0) > 5 * 60e3) {
     try {
       const r = await fetch(SP.API + '/eu/navio', { credentials: 'include' });
-      if (r.ok) N = await r.json();
+      if (r.ok) { N = await r.json(); SNAP_EM = Date.now(); }
     } catch { /* usa o que tem */ }
   }
   const s = $('#status');
@@ -161,6 +162,119 @@ function renderStatus() {
   const buffs = (N.navio?.buffsDeProducao || []).map(b => linha(nm(b.item), b.ateMs > agora ? `até ${SP.fmtQuando(b.ateMs)}` : 'acabou'));
   if (N.escudoAteMs > agora) buffs.push(linha('🛡️ Escudo PvP', `até ${SP.fmtHora(N.escudoAteMs)}`));
   $('#stBuffs').innerHTML = [...pratos, ...buffs].join('') || vazio('Nada ativo.');
+}
+
+// ------------------------------------------------------------------ AO VIVO
+// Tudo vem do último retrato do navio (com o jogo aberto, chega a cada leitura que o próprio jogo faz)
+// e do que o service worker anota: XP no começo da viagem, amostras para o ritmo e a janela do dia.
+const durMs = ms => ms < 60e3 ? Math.max(0, Math.round(ms / 1000)) + 's' : SP.fmtDur(ms);
+function medidor(rot, val, no, de, sub, baixo = false) {
+  const pct = de > 0 ? Math.max(0, Math.min(100, Math.round(100 * no / de))) : 0;
+  return `<div class="cartao medidor"><div class="rot">${rot}</div><div class="val">${val}</div>` +
+    `<div class="prog${baixo ? ' baixo' : ''}" style="width:100%;margin:4px 0 6px"><i style="width:${pct}%"></i></div><div class="sub">${sub}</div></div>`;
+}
+function ritmoRecente(am, minutos = 10) {
+  if (!am?.length) return null;
+  const fim = am[am.length - 1], ini = am.find(a => fim.em - a.em <= minutos * 60e3) || am[0];
+  const h = (fim.em - ini.em) / 3600e3;
+  if (h < 1 / 60) return null;   // menos de 1 min de amostras
+  return { xp: (fim.xp - ini.xp) / h, ouro: Math.max(0, fim.ouro - ini.ouro) / h, min: Math.round(h * 60) };
+}
+function renderVivo() {
+  if (!$('#aba-vivo')) return;
+  if (!N?.navio) { $('#vvTopo').innerHTML = vazio('Sem dados. Abra o jogo e faça login: o painel se atualiza sozinho a cada leitura.'); return; }
+  const agora = Date.now(), nv = N.navio, v = N.viagem, cs = nv.nivelDoCasco;
+  const nm = id => SP.esc(SP.nomeItem(id, NOMES));
+  const idade = agora - (SNAP_EM || agora);
+  const fases = { navegando: 'indo para a zona', patrulha: 'na zona', voltando: 'voltando', atracado: 'atracado' };
+
+  // topo
+  let onde = v ? `${SP.esc(SP.nomeZona(v.zona))}${v.setor ? ' · ' + SP.esc(v.setor) : ''} &nbsp;/&nbsp; ${SP.NOME_MODO[SP.modoDaViagem(v)] || ''} &nbsp;·&nbsp; ${fases[v.fase] || SP.esc(v.fase || '')}` : '⚓ Navio no porto';
+  if (v?.fase === 'voltando' && v.chegadaMs) onde += ` · chega ${SP.fmtHora(v.chegadaMs)} (em ${SP.fmtDur(v.chegadaMs - agora)})`;
+  $('#vvTopo').innerHTML = `<div class="onde"><span class="pulso${idade > 6 * 60e3 ? ' velho' : ''}"></span>${onde}</div>` +
+    `<div><span class="grande">${SP.fmtN(nv.ouro)}</span> <span class="suave">ouro no bolso</span></div>` +
+    (v ? `<div><span class="grande">+${SP.fmtN(v.ouroEventos || 0)}</span> <span class="suave">ouro nesta viagem</span></div>` : '') +
+    (v?.partidaMs ? `<div><span class="grande">${SP.fmtDur(agora - v.partidaMs)}</span> <span class="suave">no mar</span></div>` : '') +
+    `<div class="suave" style="margin-left:auto">leitura há ${durMs(idade)} · ${SP.fmtHora(SNAP_EM || agora)}</div>`;
+
+  // medidores
+  let m = '';
+  if (nv.xpDoNivel) m += medidor(`Capitão · nv ${nv.nivel}`, `${SP.fmtN(nv.xpNoNivel)} / ${SP.fmtN(nv.xpDoNivel)}`, nv.xpNoNivel, nv.xpDoNivel, `faltam ${SP.fmtN(Math.max(0, nv.xpDoNivel - nv.xpNoNivel))} XP`);
+  if (cs?.xpDoNivel) m += medidor(`Navio · nv ${cs.nivel}`, `${SP.fmtN(cs.xpNoNivel)} / ${SP.fmtN(cs.xpDoNivel)}`, cs.xpNoNivel, cs.xpDoNivel, `faltam ${SP.fmtN(Math.max(0, cs.xpDoNivel - cs.xpNoNivel))} XP`);
+  if (v?.bau) {
+    const b = v.bau, pp = b.pesoMax ? b.peso / b.pesoMax : 0, ps = b.slotsMax ? b.slots / b.slotsMax : 0;
+    m += medidor('Baú', `${SP.fmtN(b.peso)} / ${SP.fmtN(b.pesoMax)}`, Math.max(pp, ps), 1, `${Math.round(100 * Math.max(pp, ps))}% · ${b.slots} de ${b.slotsMax} lugares`, Math.max(pp, ps) >= .9);
+  }
+  if (v?.cascoMax) m += medidor('Casco', `${SP.fmtN(v.casco)} / ${SP.fmtN(v.cascoMax)}`, v.casco, v.cascoMax, `${Math.round(100 * v.casco / v.cascoMax)}% · ${SP.fmtN(v.cascoMax - v.casco)} de dano`, v.casco / v.cascoMax < .3);
+  $('#vvMedidores').innerHTML = m;
+
+  // esta viagem
+  const vivo = ST.vivo && v && ST.vivo.partidaMs === v.partidaMs ? ST.vivo : null;
+  let h = '';
+  if (v) {
+    if (vivo) {
+      const xpV = nv.xp - vivo.xp0, horas = (agora - (vivo.parcial ? vivo.desdeMs : v.partidaMs)) / 3600e3;
+      h += linha(`XP${vivo.parcial ? ` <span class="suave">(desde ${SP.fmtHora(vivo.desdeMs)})</span>` : ''}`, '+' + SP.fmtN(xpV), 'ok');
+      if (horas > 0.02) h += linha('XP/h na viagem', SP.fmtN(xpV / horas));
+      const r = ritmoRecente(vivo.amostras);
+      if (r) {
+        h += linha(`Ritmo agora <span class="suave">(últimos ${r.min} min)</span>`, `${SP.fmtN(r.xp)} XP/h · ${SP.fmtN(r.ouro)} ouro/h`);
+        if (nv.xpDoNivel && r.xp > 0) h += linha(`Nível ${nv.nivel + 1} nesse ritmo`, '~' + SP.fmtDur((nv.xpDoNivel - nv.xpNoNivel) / r.xp * 3600e3));
+      }
+    } else h += vazio('Contando o XP a partir da próxima leitura.');
+    const ouroV = v.ouroEventos || 0, hv = v.partidaMs ? (agora - v.partidaMs) / 3600e3 : 0;
+    h += linha('Ouro de eventos', `+${SP.fmtN(ouroV)}${hv > 0.02 ? ` · ${SP.fmtN(ouroV / hv)}/h` : ''}`);
+    const p = v.paiol;
+    if (p) {
+      const dura = (q, porMin) => porMin > 0 ? ` · ${SP.fmtDur(q / porMin * 60e3)}` : '';
+      h += `<div class="linha" style="margin-top:8px"><b>Paiol</b></div>` +
+        linha('Provisões', SP.fmtN(p.provisoes) + dura(p.provisoes, p.provisoesPorMinuto)) +
+        linha('Munição', SP.fmtN(p.municao) + dura(p.municao, p.municaoPorMinuto)) +
+        linha('Iscas', SP.fmtN(p.iscas)) + linha('Kits de reparo', SP.fmtN(p.kits));
+    }
+  } else {
+    const u = N.ultima;
+    h = vazio('Navio no porto.') + (u?.chegadaMs ? linha('Última volta', SP.fmtQuando(u.chegadaMs)) : '');
+  }
+  $('#vvViagem').innerHTML = h;
+
+  // hoje (a mesma janela do Resumo do dia, que vira na hora do resumo)
+  const R = ST.resumo;
+  const desde = R?.desdeMs || (agora - 24 * 3600e3);
+  $('#vvDesde').textContent = `desde ${SP.fmtQuando(desde)}`;
+  const vs = VIAGENS.filter(x => x.chegadaMs > desde && x.chegadaMs <= agora && x.partidaMs !== v?.partidaMs);
+  const msDe = x => Math.max(0, (x.chegadaMs || 0) - (x.partidaMs || 0));
+  const ouroDe = x => (x.ouroEventos || 0) + (x.ouroPeixes || 0) + (x.ouroMercante || 0);
+  const atual = v?.partidaMs ? { modo: SP.modoDaViagem(v), ms: agora - Math.max(v.partidaMs, desde), ouro: v.ouroEventos || 0 } : null;
+  const xpHoje = Number.isFinite(R?.xp) ? nv.xp - R.xp : vs.reduce((a, x) => a + (x.xp || 0), 0);
+  const msMar = vs.reduce((a, x) => a + msDe(x), 0) + (atual?.ms || 0);
+  h = linha('XP', '+' + SP.fmtN(xpHoje), 'ok');
+  if (msMar > 0) h += linha('XP/h no mar', SP.fmtN(xpHoje / (msMar / 3600e3)));
+  if (R?.nivel && nv.nivel > R.nivel) h += linha('Níveis do capitão', `+${nv.nivel - R.nivel} 🎉`);
+  if (R?.casco && cs?.nivel > R.casco) h += linha('Níveis do navio', `+${cs.nivel - R.casco}`);
+  h += linha('Viagens', `${vs.length}${atual ? ' + 1 em andamento' : ''} · ${SP.fmtDur(msMar)} no mar`);
+  for (const modo of ['caca', 'pesca']) {
+    const g = vs.filter(x => SP.modoDaViagem(x) === modo);
+    const comAtual = atual?.modo === modo;
+    if (!g.length && !comAtual) continue;
+    const ms = g.reduce((a, x) => a + msDe(x), 0) + (comAtual ? atual.ms : 0);
+    const ouro = g.reduce((a, x) => a + ouroDe(x), 0) + (comAtual ? atual.ouro : 0);
+    h += linha(`&nbsp;&nbsp;${SP.NOME_MODO[modo]}`, `${g.length}${comAtual ? '+1' : ''} · ${SP.fmtDur(ms)} · 💰 ${SP.fmtN(ouro)}`);
+  }
+  const ouroViagens = vs.reduce((a, x) => a + ouroDe(x), 0) + (atual?.ouro || 0);
+  h += linha('Ouro das viagens', '+' + SP.fmtN(ouroViagens));
+  if (Number.isFinite(R?.ouro)) { const d = nv.ouro - R.ouro; h += linha('Ouro no bolso', `${SP.fmtN(R.ouro)} → ${SP.fmtN(nv.ouro)} (${d >= 0 ? '+' : ''}${SP.fmtN(d)})`, d >= 0 ? 'ok' : 'falta'); }
+  const rels = vs.flatMap(x => Array.isArray(x.reliquias) ? x.reliquias : []);
+  if (rels.length) h += linha('🏺 Relíquias', rels.map(r => nm(typeof r === 'string' ? r : (r?.id || r?.item || '?'))).join(', '));
+  if (R?.obras?.length) h += linha('🏗️ Obras prontas', R.obras.map(SP.esc).join(', '));
+  $('#vvHoje').innerHTML = h;
+
+  // tudo que veio: viagens do dia + o que está no baú agora
+  const soma = {};
+  for (const x of vs) for (const [id, q] of Object.entries(x.coletado || {})) soma[id] = (soma[id] || 0) + (Number(q) || 0);
+  for (const [id, q] of Object.entries(v?.bau?.itens || {})) soma[id] = (soma[id] || 0) + (Number(q) || 0);
+  const tudo = Object.entries(soma).filter(([, q]) => q > 0).sort((a, b) => b[1] - a[1]);
+  $('#vvItens').innerHTML = tudo.length ? tudo.map(([id, q]) => `<span class="chip">${nm(id)} ×${SP.fmtN(q)}</span>`).join('') : vazio('Nada ainda hoje.');
 }
 
 // ------------------------------------------------------------------ CALCULADORA
@@ -449,6 +563,8 @@ $('#vExportar').onclick = () => {
 
 // ------------------------------------------------------------------ CONFIG
 const ROTULOS = {
+  fantasma: '👻 Ilha do Fantasma (0h e 12h, fica 30 min)',
+  fantasmaMin: 'Ilha do Fantasma: avisar quantos minutos antes (0 = só quando emergir)',
   voltando: 'Barco iniciou a volta (com horário de chegada)',
   chegou: 'Barco atracou + relatório do que veio',
   oficios: 'Cada encomenda de ofício pronta',
@@ -528,7 +644,7 @@ $('#tgUltima').onclick = async () => {
 
 
 // ------------------------------------------------------------------ início
-function renderTudo() { renderStatus(); renderCalc(); renderViagens(); }
+function renderTudo() { renderVivo(); renderStatus(); renderCalc(); renderViagens(); }
 (async () => {
   CALC = { ...CALC, ...((await store.get('calc')).calc || {}) };
   $('#cBau').checked = CALC.bau; $('#cSoFalta').checked = CALC.soFalta;
@@ -540,4 +656,18 @@ function renderTudo() { renderStatus(); renderCalc(); renderViagens(); }
   renderCalc();
   setInterval(async () => { await carregarSnapshot(); VIAGENS = (await store.get('viagens')).viagens || []; renderStatus(); renderViagens(); }, 60000);
   setInterval(renderStatus, 15000);
+  setInterval(renderVivo, 5000);
+  // ao vivo: cada leitura nova do navio (ou viagem que voltou) redesenha na hora
+  if (temChrome) {
+    let pend = null;
+    chrome.storage.onChanged.addListener((ch, area) => {
+      if (area !== 'local' || !(ch.snapshot || ch.st || ch.viagens)) return;
+      clearTimeout(pend);
+      pend = setTimeout(async () => {
+        await carregarSnapshot();
+        if (ch.viagens) VIAGENS = (await store.get('viagens')).viagens || [];
+        renderVivo(); renderStatus();
+      }, 300);
+    });
+  }
 })();

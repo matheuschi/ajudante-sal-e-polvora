@@ -130,3 +130,16 @@ dialog.apoio p{margin:6px 0 12px;line-height:1.45}
 .chavePix{display:flex;align-items:center;gap:10px;margin-top:8px}
 .chavePix{flex-wrap:wrap}
 .chavePix code{font-size:13px;font-weight:700;user-select:all;word-break:break-all}
+
+/* ---------- ao vivo ---------- */
+.vivoTopo { display: flex; flex-wrap: wrap; gap: 6px 22px; align-items: baseline; }
+.vivoTopo .grande { font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.vivoTopo .onde { width: 100%; font-weight: 600; }
+.medidores { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 16px; margin-bottom: 16px; }
+.medidores .cartao { margin-bottom: 0; }
+.medidor .rot { font-size: 11px; text-transform: uppercase; letter-spacing: .5px; color: var(--suave); font-weight: 600; }
+.medidor .val { font-size: 17px; white-space: nowrap; font-weight: 700; margin: 4px 0; font-variant-numeric: tabular-nums; }
+.medidor .sub { font-size: 12.5px; color: var(--suave); }
+.pulso { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--ok); margin-right: 6px; animation: pulso 1.6s infinite; }
+.pulso.velho { background: var(--falta); animation: none; }
+@keyframes pulso { 50% { opacity: .25; } }

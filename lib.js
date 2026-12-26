@@ -56,7 +56,9 @@ const SP = (() => {
       papPlanta: true,      // Papagaio: alguém pegou planta lendária
       papPeca: true,        // Papagaio: alguém pegou peça
       papReliquia: true,    // Papagaio: alguém pegou relíquia
-      papForja: true        // Papagaio: alguém forjou um navio lendário
+      papForja: true,       // Papagaio: alguém forjou um navio lendário
+      fantasma: true,       // Ilha do Fantasma (emerge às 0h e às 12h, fica 30 min)
+      fantasmaMin: 5        // quantos minutos antes avisar (0 = só quando emergir)
     }
   };
 

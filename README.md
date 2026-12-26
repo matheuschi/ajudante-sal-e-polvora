@@ -11,6 +11,8 @@ Extensão do Chrome que lê os dados da **sua** conta (a mesma API que o jogo us
   e quando o **Papagaio** anuncia que alguém pegou planta lendária, peça ou relíquia, ou forjou um navio lendário (precisa do jogo aberto no Chrome).
   Cada aviso liga e desliga em Telegram e avisos; todos vêm ligados.
   Opcionais: baú do navio acima de X%, casco abaixo de X%, lembrete de coletar a produção, prato da Taverna acabou.
+- 🔴 **Aba Ao vivo no painel**: a viagem atual (zona, modo, ouro da viagem, tempo no mar, XP ganho, XP/h e o ritmo dos últimos 10 min, paiol com quanto dura) e o dia até agora (XP, viagens, caça e pesca, ouro, relíquias e tudo que veio, contando o baú atual). Atualiza sozinha a cada leitura.
+- 👻 **Ilha do Fantasma**: aviso alguns minutos antes (5 por padrão) e quando ela emerge, às 0 h e às 12 h.
 - 📅 **Resumo do dia no Telegram** (às 23 h, dá para mudar a hora): XP e níveis ganhos, caça e pesca separados (viagens, horas, XP e ouro de cada), ouro das viagens e o saldo no bolso, melhor viagem, plantas, peças e relíquias, a lista de tudo que veio, obras prontas e quanto falta para o próximo nível (com o tempo de mar no seu ritmo). Botão "Mandar resumo do dia agora" para ver como está.
 - ⭐ **Nível**: na aba Situação e no popup, quanto falta de XP para o próximo nível do capitão e do navio.
 - 📦 **Relatório de cada viagem**: o que veio (com raridade e quantidade por hora), XP, ouro, gasto de provisões/iscas, o que não coube.

@@ -14,7 +14,8 @@
     <button id="btAtualizar" class="sec">Atualizar agora</button>
   </header>
   <nav>
-    <button data-aba="status" class="ativa">Situação</button>
+    <button data-aba="vivo" class="ativa">🔴 Ao vivo</button>
+    <button data-aba="status">Situação</button>
     <button data-aba="calc">Calculadora de obras</button>
     <button data-aba="viagens">Viagens</button>
     <button data-aba="config">Telegram e avisos</button>
@@ -23,7 +24,18 @@
   <main>
     <div id="atualizacao"></div>
     <!-- SITUAÇÃO -->
-    <section id="aba-status" class="aba ativa">
+    <!-- AO VIVO -->
+    <section id="aba-vivo" class="aba ativa">
+      <div class="cartao vivoTopo" id="vvTopo"></div>
+      <div class="medidores" id="vvMedidores"></div>
+      <div class="duas">
+        <div class="cartao"><h2>⛵ Esta viagem</h2><div id="vvViagem"></div></div>
+        <div class="cartao"><h2>📅 Hoje <span id="vvDesde" class="suave" style="font-weight:400;text-transform:none;letter-spacing:0"></span></h2><div id="vvHoje"></div></div>
+      </div>
+      <div class="cartao"><h2>📦 Tudo que veio hoje <span class="suave" style="font-weight:400;text-transform:none;letter-spacing:0">(viagens que voltaram + baú da viagem atual)</span></h2><div id="vvItens" class="chips"></div></div>
+    </section>
+
+    <section id="aba-status" class="aba">
       <div class="grade">
         <div class="cartao"><h2>🏺 Farm de relíquia</h2><div id="stFarm"></div><div class="barra"><button id="btnFarm">Ligar modo farm</button></div></div>
         <div class="cartao"><h2>⭐ Nível</h2><div id="stNivel"></div></div>
