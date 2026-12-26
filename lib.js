@@ -122,6 +122,9 @@ const SP = (() => {
     // "bau_tier_ouro:brumas" -> "Baú de ouro (brumas)"
     const bau = id.match(/^bau_tier_([a-z]+):(.+)$/);
     if (bau) return `Baú de ${bau[1]} (${bau[2]})`;
+    // "bau_raro_madeira:corais" -> "Baú raro de madeira (corais)"
+    const bauR = id.match(/^bau_raro_([a-z]+):(.+)$/);
+    if (bauR) return `Baú raro de ${bauR[1]} (${bauR[2]})`;
     const k = chave(id);
     if (nomes && nomes[k]) return nomes[k];
     const pref = id.match(/^([a-z]+):(.+)$/);

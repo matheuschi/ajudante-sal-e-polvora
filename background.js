@@ -464,8 +464,8 @@ async function textoDoResumo(R, n, nm, agora, previa) {
       const un = tudo.reduce((a, [, q]) => a + q, 0);
       L.push('');
       L.push(`📦 <b>Tudo que veio</b> (${tudo.length} tipo(s), ${SP.fmtN(un)} unidade(s)):`);
-      const MAX = 80;
-      L.push(tudo.slice(0, MAX).map(([id, q]) => `${SP.esc(SP.nomeItem(id, nm))} ×${SP.fmtN(q)}`).join(' · '));
+      const MAX = 60;
+      for (const [id, q] of tudo.slice(0, MAX)) L.push(`• ${SP.esc(SP.nomeItem(id, nm))} ×${SP.fmtN(q)}`);
       if (tudo.length > MAX) L.push(`… e mais ${tudo.length - MAX} tipo(s)`);
     }
   } else L.push('⛵ Nenhuma viagem terminou neste período.');
