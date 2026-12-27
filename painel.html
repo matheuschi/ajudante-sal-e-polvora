@@ -18,6 +18,7 @@
     <button data-aba="status">Situação</button>
     <button data-aba="calc">Calculadora de obras</button>
     <button data-aba="viagens">Viagens</button>
+    <button data-aba="guia">Navios e relíquias</button>
     <button data-aba="config">Telegram e avisos</button>
   </nav>
 
@@ -107,6 +108,35 @@
         <th>Volta</th><th>Zona</th><th>Modo</th><th class="n">Duração</th><th class="n">XP</th><th class="n">Ouro</th><th>Itens</th><th></th></tr></thead><tbody></tbody></table></div>
     </section>
 
+    <!-- GUIA -->
+    <section id="aba-guia" class="aba">
+      <div class="cartao">
+        <h2>⚖️ Comparar navios</h2>
+        <div class="barra" id="gA"></div>
+        <div class="barra" id="gB"></div>
+        <table id="gComp"></table>
+        <div id="gCarta"></div>
+        <p class="dica" id="gNota"></p>
+      </div>
+      <div class="cartao">
+        <h2>⚓ Navios lendários: onde cai cada parte</h2>
+        <table id="gLend"></table>
+        <p class="dica">Taxas-base que estão no código do jogo, sem os seus bônus. O jogo não diz quantos sorteios acontecem por lance ou por luta, então use para comparar as zonas, não para prever horas. DPS = bordada ÷ cadência, sem nível e sem melhorias.</p>
+      </div>
+      <div class="cartao">
+        <h2>🏺 Relíquias das 24 zonas</h2>
+        <div class="barra">
+          <label>Efeito <select id="gEfeito"></select></label>
+          <label>Zona <select id="gZona"></select></label>
+          <label><input type="checkbox" id="gFalta"> só as que faltam</label>
+          <span id="gRelMsg" class="msg suave"></span>
+        </div>
+        <div id="gSoma" class="chips"></div>
+        <table id="gRel" style="margin-top:10px"></table>
+        <p class="dica">O jogo não mostra a chance de cada relíquia. Comum cai mais, mítica cai menos.</p>
+      </div>
+    </section>
+
     <!-- CONFIG -->
     <section id="aba-config" class="aba">
       <div class="duas">
@@ -156,5 +186,7 @@
   </dialog>
   <script src="lib.js"></script>
   <script src="painel.js"></script>
+  <script src="dados.js"></script>
+  <script src="guia.js"></script>
 </body>
 </html>

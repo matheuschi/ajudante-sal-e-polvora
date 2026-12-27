@@ -5,14 +5,15 @@ importScripts('lib.js');
 //    e repassa para cá: nenhuma leitura extra.
 //  - Sem dados recentes da aba, o service worker lê /v1/eu/navio no máximo a cada 5 min, e um pouco antes
 //    só quando há algo marcado (fila de ofício, obra, chegada do barco, evento).
-//  - O alarme de 1 min só confere o relógio localmente; ele não faz pedido nenhum sozinho.
+//  - O alarme de 1 min confere o relógio localmente; o único pedido que ele faz sozinho é o do Boss Global,
+//    que é pequeno e sai no máximo a cada 2 min (o boss não tem horário fixo).
 //  - Os avisos usam "janelas": um aviso dispara quando o horário dele fica entre a leitura anterior
 //    e a atual. Assim nada se repete e, se o PC ficou desligado, os avisos atrasados saem quando voltar.
 
 const MAX_ATRASO_MS = 12 * 3600 * 1000;    // não manda aviso de coisas com mais de 12 h de atraso
 const LEITURA_A_CADA_MS = 5 * 60 * 1000;   // leitura do navio sem o jogo aberto
 const EVENTOS_A_CADA_MS = 30 * 60 * 1000;  // eventos e Chamada do dia
-const BOSS_A_CADA_MS = 5 * 60 * 1000;      // /boss-global/atual
+const BOSS_A_CADA_MS = 2 * 60 * 1000;      // /boss-global/atual: a luta dura só 5 a 10 min, então 5 min era tarde demais
 const SEM_SESSAO_ESPERA_MS = 30 * 60 * 1000; // deslogado: tenta de novo só a cada 30 min
 
 chrome.runtime.onInstalled.addListener(async () => {
@@ -66,6 +67,7 @@ chrome.alarms.onAlarm.addListener(a => {
   if (a.name !== 'tick') return;
   serial(() => tick('alarme')).catch(() => {});
   serial(() => verificarFantasma()).catch(() => {});
+  serial(() => vigiarBoss()).catch(() => {});
   verificarAtualizacao().catch(() => {});
 });
 
@@ -732,7 +734,8 @@ async function verificarBoss(st, agora, msgs, rodadaDaAba) {
     // Visto atrasado: diz há quanto tempo começou; quase morto: nem avisa.
     const pct = r.hpMax ? Math.round(100 * (r.hpAtual || 0) / r.hpMax) : null;
     const atraso = r.inicioMs ? agora - r.inicioMs : 0;
-    if (pct === null || pct >= 30) {
+    const s = st.bossSurgiu;   // o Papagaio já avisou que surgiu
+    if ((pct === null || pct >= 30) && !(s && s.zona === r.zonaId && Math.abs(s.em - r.inicioMs) < 20 * 60e3)) {
       const quando = atraso > 60e3 ? `começou às ${SP.fmtHora(r.inicioMs)} (há ${SP.fmtDur(atraso)})` : 'acabou de surgir';
       const qual = r.tipo === 'pesca' ? '🎣 PESCA' : '⚔️ CAÇA';
       msgs.push(`🏴‍☠️ <b>${qual}</b> · <b>${SP.esc(r.bossNome || 'Boss Global')}</b> em <b>${SP.esc(SP.nomeZona(r.zonaId))}</b> (boss de ${modo}) ${quando}` +
@@ -749,6 +752,13 @@ async function verificarBoss(st, agora, msgs, rodadaDaAba) {
   }
   // guarda só as últimas 20 rodadas
   st.bossVistos = Object.fromEntries(Object.entries(vistos).slice(-20));
+}
+
+// pelo alarme: não espera a leitura do navio (que só sai a cada 5 min)
+async function vigiarBoss() {
+  const { st = {} } = await chrome.storage.local.get('st');
+  if (st.bossEm && Date.now() - st.bossEm < BOSS_A_CADA_MS - 15000) return;
+  await bossDaAba(null);
 }
 
 async function bossDaAba(rodada) {
@@ -770,6 +780,24 @@ async function avisoDoPapagaio(msg) {
   if (st.papagaioIds.includes(msg.id)) return;
   st.papagaioIds = [...st.papagaioIds, msg.id].slice(-30);
   st.papagaioLog = [...(st.papagaioLog || []), { em: agora, id: msg.id, zona: msg.zona, tipo: msg.tipoBoss || null, trecho: msg.trecho }].slice(-10);
+  if (msg.surgiu) {
+    // surgiu agora: busca vida e tipo; se o servidor ainda não mostrar a rodada, avisa só com o anúncio
+    const msgs = [];
+    let r = null;
+    try { r = (await getApi('/boss-global/atual')).rodada; } catch { /* avisa sem os detalhes */ }
+    if (r?.status === 'ativo' && r.zonaId === msg.zona) await verificarBoss(st, agora, msgs, r);
+    else {
+      const jaVisto = st.boss?.status === 'ativo' && st.boss.zona === msg.zona && agora - st.boss.inicioMs < 20 * 60e3;
+      if (!jaVisto) {
+        const qual = msg.tipoBoss === 'pesca' ? '🎣 PESCA · ' : msg.tipoBoss === 'caca' ? '⚔️ CAÇA · ' : '';
+        msgs.push(`🏴‍☠️ <b>${qual}${SP.esc(msg.boss || 'Boss Global')}</b> acabou de surgir em <b>${SP.esc(SP.nomeZona(msg.zona))}</b>!`);
+        st.bossSurgiu = { zona: msg.zona, em: agora };
+      }
+    }
+    await chrome.storage.local.set({ st });
+    if (msgs.length) await enviar(cfg, msgs);
+    return;
+  }
   if (msg.zona && jaAvisouChegada(st, msg.zona, agora)) { await chrome.storage.local.set({ st }); return; }
   st.ultimoAvisoBoss = { zona: msg.zona, em: agora };
   await chrome.storage.local.set({ st });

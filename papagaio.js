@@ -23,6 +23,9 @@
   // ---------- anúncios de achado (relíquia, planta lendária, peça) ----------
   // O jogo recebe { id, tipo, capitao, item, duracaoMs }. Em binário (protobuf) lemos só os campos de texto.
   const TIPOS_ACHADO = ['reliquia', 'planta', 'peca', 'navio_forjado'];
+  // o boss também vem como anúncio: 'boss_global' (surgiu) ou aviso de 5 min ('boss_global_aviso', ou id terminado em ':aviso5')
+  const TIPOS_BOSS = ['boss_global', 'boss_global_aviso'];
+  const zonaDe = t => ZONAS.includes(t) ? t : (Object.entries(NOMES).find(([, n]) => n === t) || [null])[0];
   const achadosVistos = new Set();
   const itemValido = (tipo, item) => typeof item === 'string' && item.trim() && item.length <= 80 &&
     (tipo === 'planta' ? item.startsWith('planta:') : tipo === 'peca' ? item.startsWith('peca:') : tipo === 'navio_forjado' ? true : !item.includes(':'));
@@ -62,6 +65,13 @@
       }
       if (itemValido(tipoC.s, item) && capitao) saida.push({ id: id || `${tipoC.s}|${capitao}|${item}`, tipo: tipoC.s, capitao, item });
     }
+    const bossC = textos.find(c => TIPOS_BOSS.includes(c.s));
+    if (bossC) {
+      const porN = n => textos.find(c => c.n === n)?.s;
+      const zona = zonaDe(porN(bossC.n + 2)) || textos.map(c => zonaDe(c.s)).find(Boolean);
+      const id = porN(bossC.n - 1);
+      if (zona && id) saida.push({ id, tipo: bossC.s, capitao: porN(bossC.n + 1) || '', item: zona });
+    }
     for (const c of campos) if (c.sub) acharNoPb(c.sub, saida);
   }
   function acharNoJson(o, saida, prof = 0) {
@@ -69,20 +79,32 @@
     if (TIPOS_ACHADO.includes(o.tipo) && typeof o.capitao === 'string' && itemValido(o.tipo, o.item)) {
       saida.push({ id: String(o.id || `${o.tipo}|${o.capitao}|${o.item}`), tipo: o.tipo, capitao: o.capitao, item: o.item });
     }
+    if (TIPOS_BOSS.includes(o.tipo) && o.id && zonaDe(o.item)) saida.push({ id: String(o.id), tipo: o.tipo, capitao: String(o.capitao || ''), item: zonaDe(o.item) });
     for (const v of Object.values(o)) acharNoJson(v, saida, prof + 1);
   }
   function analisarAchados(dados, txt) {
-    if (!/reliquia|planta|peca|navio_forjado/.test(txt)) return;
+    if (!/reliquia|planta|peca|navio_forjado|boss_global/.test(txt)) return false;
+    let achouBoss = false;
     const achados = [];
     try {
       if (typeof dados === 'string') acharNoJson(JSON.parse(dados), achados);
       else { const b = dados instanceof ArrayBuffer ? new Uint8Array(dados) : new Uint8Array(dados.buffer, dados.byteOffset, dados.byteLength); acharNoPb(lerPb(b, 0, b.length, 0), achados); }
     } catch { /* formato desconhecido */ }
     for (const a of achados) {
+      if (TIPOS_BOSS.includes(a.tipo)) {
+        achouBoss = true;
+        if (vistos.has(a.id)) continue;
+        vistos.add(a.id);
+        const boss = (a.capitao.match(/Gale[ãa]o Fantasma|Leviat[ãa] Abissal/) || [null])[0];
+        window.postMessage({ fonte: 'sp-ajudante', tipo: 'papagaioBoss', id: a.id, zona: a.item, boss, tipoBoss: boss ? (/^L/.test(boss) ? 'pesca' : 'caca') : null,
+          surgiu: a.tipo === 'boss_global' && !a.id.endsWith(':aviso5'), trecho: `${a.tipo} ${a.id} ${a.capitao} ${a.item}`, em: Date.now() }, location.origin);
+        continue;
+      }
       if (achadosVistos.has(a.id)) continue;
       achadosVistos.add(a.id);
       window.postMessage({ fonte: 'sp-ajudante', tipo: 'papagaioAchado', id: a.id, tipoAchado: a.tipo, capitao: a.capitao, item: a.item, em: Date.now() }, location.origin);
     }
+    return achouBoss;
   }
 
   function analisar(dados) {
@@ -93,7 +115,8 @@
       else if (ArrayBuffer.isView(dados)) txt = dec.decode(dados);
       else return;
     } catch { return; }
-    try { analisarAchados(dados, txt); } catch { /* nunca atrapalha o jogo */ }
+    try { if (analisarAchados(dados, txt)) return; } catch { /* nunca atrapalha o jogo */ }
+    // não deu para ler o anúncio campo a campo: procura o aviso de 5 min no texto
     if (!txt.includes('aviso5') && !txt.includes('boss_global')) return;
     const m = txt.match(/[\w.:-]{0,60}:aviso5/);
     const id = m ? m[0].replace(/^[^a-z0-9]+/i, '') : null;

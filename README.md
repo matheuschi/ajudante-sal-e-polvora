@@ -12,6 +12,7 @@ Extensão do Chrome que lê os dados da **sua** conta (a mesma API que o jogo us
   Cada aviso liga e desliga em Telegram e avisos; todos vêm ligados.
   Opcionais: baú do navio acima de X%, casco abaixo de X%, lembrete de coletar a produção, prato da Taverna acabou.
 - 🔴 **Aba Ao vivo no painel**: a viagem atual (zona, modo, ouro da viagem, tempo no mar, XP ganho, XP/h e o ritmo dos últimos 10 min, paiol com quanto dura) e o dia até agora (XP, viagens, caça e pesca, ouro, relíquias e tudo que veio, contando o baú atual). Atualiza sozinha a cada leitura.
+- ⚖️ **Aba Navios e relíquias**: compare dois navios em qualquer nível (1 a 1.000) e raridade, com os seus bônus; chances da Carta do Astrólogo; zona e taxa-base da planta e da peça de cada lendário; e as 144 relíquias com filtro por efeito, zona e "só as que faltam". Ideia inspirada no [Ajudante de Bordo](https://github.com/FarolDeCobre/ajudante-de-bordo-app), para quem joga pelo app do Windows.
 - 👻 **Ilha do Fantasma**: aviso alguns minutos antes (5 por padrão) e quando ela emerge, às 0 h e às 12 h.
 - 📅 **Resumo do dia no Telegram** (às 23 h, dá para mudar a hora): XP e níveis ganhos, caça e pesca separados (viagens, horas, XP e ouro de cada), ouro das viagens e o saldo no bolso, melhor viagem, plantas, peças e relíquias, a lista de tudo que veio, obras prontas e quanto falta para o próximo nível (com o tempo de mar no seu ritmo). Botão "Mandar resumo do dia agora" para ver como está.
 - ⭐ **Nível**: na aba Situação e no popup, quanto falta de XP para o próximo nível do capitão e do navio.
@@ -54,7 +55,7 @@ Depois dê F5 na aba do jogo. Suas configurações (Telegram, avisos) continuam 
   Com o jogo fechado: navio a cada 5 min (antes só quando algo marcado vence), boss a cada 5 min, eventos e Chamada a cada 30 min
   — uns 30 pedidos por hora. Para comparar: o próprio jogo aberto pede o boss a cada ~30 s e o chat várias vezes por minuto.
 - Deslogado, ela tenta de novo só a cada 30 min.
-- O aviso do Papagaio (5 min antes) só funciona com o jogo aberto no Chrome. Com o jogo fechado o boss só é visto alguns minutos depois — e ele costuma morrer em ~5 min.
+- O aviso do Papagaio (5 min antes) só funciona com o jogo aberto no Chrome. Com o jogo fechado, a extensão confere o boss a cada 2 min, então o aviso sai até uns 2 a 3 min depois que ele surge.
 - **Depois de instalar ou atualizar (↻) a extensão, recarregue a aba do jogo (F5).** O Chrome não liga a extensão em abas que já estavam abertas. O popup mostra "🦜 Papagaio: ✔ escutando" quando está tudo certo.
 - PC desligado ou Chrome fechado = sem avisos. Quando voltar, os avisos atrasados (até 12 h) chegam juntos.
 - Se o Chrome não mandar o cookie de login em segundo plano, o status mostra "Sessão expirou" mesmo logado.
