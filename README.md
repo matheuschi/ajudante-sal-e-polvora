@@ -52,8 +52,8 @@ Depois dê F5 na aba do jogo. Suas configurações (Telegram, avisos) continuam 
 
 - **Pede o mínimo ao servidor.** Com o jogo aberto, a extensão só aproveita as respostas que o próprio jogo já recebe
   (dados do navio, boss e o websocket do Papagaio): nenhum pedido extra.
-  Com o jogo fechado: navio a cada 5 min (antes só quando algo marcado vence), boss a cada 5 min, eventos e Chamada a cada 30 min
-  — uns 30 pedidos por hora. Para comparar: o próprio jogo aberto pede o boss a cada ~30 s e o chat várias vezes por minuto.
+  Com o jogo fechado: navio a cada 5 min (antes só quando algo marcado vence), boss a cada 2 min, eventos e Chamada a cada 30 min
+  — uns 50 pedidos por hora. Para comparar: o próprio jogo aberto pede o boss a cada ~30 s e o chat várias vezes por minuto.
 - Deslogado, ela tenta de novo só a cada 30 min.
 - O aviso do Papagaio (5 min antes) só funciona com o jogo aberto no Chrome. Com o jogo fechado, a extensão confere o boss a cada 2 min, então o aviso sai até uns 2 a 3 min depois que ele surge.
 - **Depois de instalar ou atualizar (↻) a extensão, recarregue a aba do jogo (F5).** O Chrome não liga a extensão em abas que já estavam abertas. O popup mostra "🦜 Papagaio: ✔ escutando" quando está tudo certo.
