@@ -57,6 +57,8 @@ const SP = (() => {
       papPeca: true,        // Papagaio: alguém pegou peça
       papReliquia: true,    // Papagaio: alguém pegou relíquia
       papForja: true,       // Papagaio: alguém forjou um navio lendário
+      expedicao: true,      // Expedição terminou (concluída ou falhou): ir ver o relatório
+      expedicaoVoto: true,  // votação aberta na Expedição, ou grupo da fila completo (15 min para aceitar)
       fantasma: true,       // Ilha do Fantasma (emerge às 0h e às 12h, fica 30 min)
       fantasmaMin: 5        // quantos minutos antes avisar (0 = só quando emergir)
     }

@@ -14,6 +14,7 @@ Extensão do Chrome que lê os dados da **sua** conta (a mesma API que o jogo us
 - 🔴 **Aba Ao vivo no painel**: a viagem atual (zona, modo, ouro da viagem, tempo no mar, XP ganho, XP/h e o ritmo dos últimos 10 min, paiol com quanto dura) e o dia até agora (XP, viagens, caça e pesca, ouro, relíquias e tudo que veio, contando o baú atual). Atualiza sozinha a cada leitura.
 - ⚖️ **Aba Navios e relíquias**: compare dois navios em qualquer nível (1 a 1.000) e raridade, com os seus bônus; chances da Carta do Astrólogo; zona e taxa-base da planta e da peça de cada lendário; e as 144 relíquias com filtro por efeito, zona e "só as que faltam". Ideia inspirada no [Ajudante de Bordo](https://github.com/FarolDeCobre/ajudante-de-bordo-app), para quem joga pelo app do Windows.
 - 👻 **Ilha do Fantasma**: aviso alguns minutos antes (5 por padrão) e quando ela emerge, às 0 h e às 12 h.
+- 🧭 **Expedições**: aviso quando a expedição termina (concluída ou falhou), quando a votação abre e quando o grupo da fila fica completo (15 min para aceitar).
 - 📅 **Resumo do dia no Telegram** (às 23 h, dá para mudar a hora): XP e níveis ganhos, caça e pesca separados (viagens, horas, XP e ouro de cada), ouro das viagens e o saldo no bolso, melhor viagem, plantas, peças e relíquias, a lista de tudo que veio, obras prontas e quanto falta para o próximo nível (com o tempo de mar no seu ritmo). Botão "Mandar resumo do dia agora" para ver como está.
 - ⭐ **Nível**: na aba Situação e no popup, quanto falta de XP para o próximo nível do capitão e do navio.
 - 📦 **Relatório de cada viagem**: o que veio (com raridade e quantidade por hora), XP, ouro, gasto de provisões/iscas, o que não coube.
@@ -51,8 +52,8 @@ Depois dê F5 na aba do jogo. Suas configurações (Telegram, avisos) continuam 
 ## Como funciona / limites
 
 - **Pede o mínimo ao servidor.** Com o jogo aberto, a extensão só aproveita as respostas que o próprio jogo já recebe
-  (dados do navio, boss e o websocket do Papagaio): nenhum pedido extra.
-  Com o jogo fechado: navio a cada 5 min (antes só quando algo marcado vence), boss a cada 2 min, eventos e Chamada a cada 30 min
+  (dados do navio, boss e o websocket do Papagaio): quase nenhum pedido extra.
+  Com o jogo fechado: navio a cada 5 min (antes só quando algo marcado vence), boss a cada 2 min, eventos e Chamada a cada 30 min, Expedições a cada 15 a 30 min (2 min na fila)
   — uns 50 pedidos por hora. Para comparar: o próprio jogo aberto pede o boss a cada ~30 s e o chat várias vezes por minuto.
 - Deslogado, ela tenta de novo só a cada 30 min.
 - O aviso do Papagaio (5 min antes) só funciona com o jogo aberto no Chrome. Com o jogo fechado, a extensão confere o boss a cada 2 min, então o aviso sai até uns 2 a 3 min depois que ele surge.

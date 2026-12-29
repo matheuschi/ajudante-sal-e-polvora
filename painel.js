@@ -152,6 +152,17 @@ function renderStatus() {
   }
   if (N.armazem?.slotsMax) $('#stEventos').innerHTML += linha('🏚️ Armazém', `${N.armazem.slots}/${N.armazem.slotsMax} lugares (${Math.round(100 * N.armazem.slots / N.armazem.slotsMax)}%)`);
 
+  // expedição
+  {
+    const x = ST.exped || {}, a = x.ativa, r = x.relatorio;
+    let e = '';
+    if (r) e += linha(`<b>${SP.esc(r.nome)}</b>`, r.estado === 'falhou' ? 'falhou: veja o relatório' : 'terminou ✔ resgate o espólio', r.estado === 'falhou' ? 'falta' : 'ok');
+    if (a) e += linha(`<b>${SP.esc(a.nome)}</b>`, { votacao: 'votação aberta', estendida: 'extensão em curso' }[a.estado] || 'em travessia') +
+      (a.prazoMs ? linha(a.estado === 'votacao' ? 'Votação fecha' : a.estado === 'estendida' ? 'Termina' : 'Chega ao objetivo', a.prazoMs > agora ? `${SP.fmtQuando(a.prazoMs)} (${SP.fmtDur(a.prazoMs - agora)})` : 'agora') : '');
+    if (x.fila) e += linha('Fila', x.fila.estado === 'confirmando' ? 'grupo completo: aceite!' : `procurando grupo (Tier ${x.fila.tier || '?'})`);
+    $('#stExped').innerHTML = e || vazio(x.lidoEm ? 'Nenhuma expedição em andamento.' : 'Ainda não li as Expedições.');
+  }
+
   // produção
   $('#stProducao').innerHTML = SP.PREDIOS_PRODUCAO.filter(id => pr[id]).map(id =>
     linha(`${SP.NOMES_PREDIO[id]} <span class="suave">nv ${pr[id].nivel}</span>`, pr[id].coletadoMs ? `coletado há ${SP.fmtDur(agora - pr[id].coletadoMs)}` : '—')).join('')
@@ -563,6 +574,8 @@ $('#vExportar').onclick = () => {
 
 // ------------------------------------------------------------------ CONFIG
 const ROTULOS = {
+  expedicao: '🧭 Expedição terminou (concluída ou falhou)',
+  expedicaoVoto: '🧭 Expedição: votação aberta ou grupo da fila completo (15 min para aceitar)',
   fantasma: '👻 Ilha do Fantasma (0h e 12h, fica 30 min)',
   fantasmaMin: 'Ilha do Fantasma: avisar quantos minutos antes (0 = só quando emergir)',
   voltando: 'Barco iniciou a volta (com horário de chegada)',

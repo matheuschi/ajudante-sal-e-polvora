@@ -24,6 +24,8 @@
       enviar({ tipo: 'snapshot', dados: e.data.dados });
     } else if (e.data.tipo === 'bossDoJogo' && e.data.rodada) {
       enviar({ tipo: 'bossDoJogo', rodada: e.data.rodada });
+    } else if (e.data.tipo === 'expedicoesDoJogo' && e.data.dados?.agoraMs) {
+      enviar({ tipo: 'expedicoesDoJogo', dados: e.data.dados });
     } else if (e.data.tipo === 'papagaioAchado') {
       const { id, tipoAchado, capitao, item } = e.data;
       if (!['reliquia', 'planta', 'peca', 'navio_forjado'].includes(tipoAchado)) return;

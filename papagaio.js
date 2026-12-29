@@ -26,6 +26,14 @@
   // o boss também vem como anúncio: 'boss_global' (surgiu) ou aviso de 5 min ('boss_global_aviso', ou id terminado em ':aviso5')
   const TIPOS_BOSS = ['boss_global', 'boss_global_aviso'];
   const zonaDe = t => ZONAS.includes(t) ? t : (Object.entries(NOMES).find(([, n]) => n === t) || [null])[0];
+  // Galeão = caça; Leviatã (a serpente) = pesca. O nome vale só no campo do boss: "Coroa do Leviatã" é uma zona.
+  function tipoDoBoss(nome, resto) {
+    if (/serpente|leviat/i.test(nome) && !zonaDe(nome)) return 'pesca';
+    if (/gale[ãa]o/i.test(nome)) return 'caca';
+    if (/Leviat[ãa] Abissal|serpente|(?<![a-zà-ú])pesca(?![a-zà-ú])/i.test(resto)) return 'pesca';
+    if (/Gale[ãa]o Fantasma|(?<![a-zà-ú])ca[cç]a(?![a-zà-ú])/i.test(resto)) return 'caca';
+    return null;
+  }
   const achadosVistos = new Set();
   const itemValido = (tipo, item) => typeof item === 'string' && item.trim() && item.length <= 80 &&
     (tipo === 'planta' ? item.startsWith('planta:') : tipo === 'peca' ? item.startsWith('peca:') : tipo === 'navio_forjado' ? true : !item.includes(':'));
@@ -70,7 +78,7 @@
       const porN = n => textos.find(c => c.n === n)?.s;
       const zona = zonaDe(porN(bossC.n + 2)) || textos.map(c => zonaDe(c.s)).find(Boolean);
       const id = porN(bossC.n - 1);
-      if (zona && id) saida.push({ id, tipo: bossC.s, capitao: porN(bossC.n + 1) || '', item: zona });
+      if (zona && id) saida.push({ id, tipo: bossC.s, capitao: porN(bossC.n + 1) || '', item: zona, resto: textos.map(c => c.s).join(' ') });
     }
     for (const c of campos) if (c.sub) acharNoPb(c.sub, saida);
   }
@@ -79,7 +87,7 @@
     if (TIPOS_ACHADO.includes(o.tipo) && typeof o.capitao === 'string' && itemValido(o.tipo, o.item)) {
       saida.push({ id: String(o.id || `${o.tipo}|${o.capitao}|${o.item}`), tipo: o.tipo, capitao: o.capitao, item: o.item });
     }
-    if (TIPOS_BOSS.includes(o.tipo) && o.id && zonaDe(o.item)) saida.push({ id: String(o.id), tipo: o.tipo, capitao: String(o.capitao || ''), item: zonaDe(o.item) });
+    if (TIPOS_BOSS.includes(o.tipo) && o.id && zonaDe(o.item)) saida.push({ id: String(o.id), tipo: o.tipo, capitao: String(o.capitao || ''), item: zonaDe(o.item), resto: Object.values(o).filter(x => typeof x === 'string').join(' ') });
     for (const v of Object.values(o)) acharNoJson(v, saida, prof + 1);
   }
   function analisarAchados(dados, txt) {
@@ -95,9 +103,10 @@
         achouBoss = true;
         if (vistos.has(a.id)) continue;
         vistos.add(a.id);
-        const boss = (a.capitao.match(/Gale[ãa]o Fantasma|Leviat[ãa] Abissal/) || [null])[0];
-        window.postMessage({ fonte: 'sp-ajudante', tipo: 'papagaioBoss', id: a.id, zona: a.item, boss, tipoBoss: boss ? (/^L/.test(boss) ? 'pesca' : 'caca') : null,
-          surgiu: a.tipo === 'boss_global' && !a.id.endsWith(':aviso5'), trecho: `${a.tipo} ${a.id} ${a.capitao} ${a.item}`, em: Date.now() }, location.origin);
+        const tipoBoss = tipoDoBoss(a.capitao, a.resto + ' ' + txt);
+        const boss = tipoBoss === 'pesca' ? 'Leviatã Abissal' : tipoBoss === 'caca' ? 'Galeão Fantasma' : null;
+        window.postMessage({ fonte: 'sp-ajudante', tipo: 'papagaioBoss', id: a.id, zona: a.item, boss, tipoBoss,
+          surgiu: a.tipo === 'boss_global' && !a.id.endsWith(':aviso5'), trecho: a.resto, em: Date.now() }, location.origin);
         continue;
       }
       if (achadosVistos.has(a.id)) continue;
@@ -147,7 +156,7 @@
   // Aproveita as respostas de /v1/eu/navio que o próprio jogo já pede, para a extensão não precisar
   // fazer leituras extras enquanto o jogo está aberto. Só copia a resposta; não muda nada.
   const fetchOriginal = window.fetch;
-  let ultimoEnvio = 0, ultimoBoss = 0;
+  let ultimoEnvio = 0, ultimoBoss = 0, ultimaExped = 0;
   window.fetch = function (entrada, opcoes) {
     const p = fetchOriginal.apply(this, arguments);
     try {
@@ -167,6 +176,15 @@
           ultimoBoss = Date.now();
           r.clone().json().then(dados => {
             window.postMessage({ fonte: 'sp-ajudante', tipo: 'bossDoJogo', rodada: dados?.rodada || null }, location.origin);
+          }).catch(() => {});
+        }).catch(() => {});
+      }
+      else if (metodo === 'GET' && /salepolvora\.com\.br\/v1\/expedicoes\/hub(\?|$)/.test(url)) {
+        p.then(r => {
+          if (!r.ok || Date.now() - ultimaExped < 15000) return;
+          ultimaExped = Date.now();
+          r.clone().json().then(dados => {
+            window.postMessage({ fonte: 'sp-ajudante', tipo: 'expedicoesDoJogo', dados }, location.origin);
           }).catch(() => {});
         }).catch(() => {});
       }

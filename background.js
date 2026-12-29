@@ -68,8 +68,68 @@ chrome.alarms.onAlarm.addListener(a => {
   serial(() => tick('alarme')).catch(() => {});
   serial(() => verificarFantasma()).catch(() => {});
   serial(() => vigiarBoss()).catch(() => {});
+  serial(() => vigiarExpedicao()).catch(() => {});
   verificarAtualizacao().catch(() => {});
 });
+
+// ---------- Expedições ----------
+// O jogo só guarda o estado em /expedicoes/hub (leitura). Uma expedição passa por: em_curso (até o objetivo),
+// votacao (voltar ou estender), talvez estendida, e no fim vira o relatório pendente (concluida ou falhou).
+// Como os prazos vêm na resposta, só lê de novo quando um deles vence; na fila lê mais, porque são 15 min para aceitar.
+const EXPED_PARADO_MS = 30 * 60e3, EXPED_ANDANDO_MS = 15 * 60e3, EXPED_LOGO_MS = 2 * 60e3;
+async function vigiarExpedicao() {
+  const A = (await lerCfg()).avisos;
+  if (!A.expedicao && !A.expedicaoVoto) return;
+  const { st = {} } = await chrome.storage.local.get('st');
+  const x = st.exped || {}, agora = Date.now();
+  if (agora < (x.proximaMs || 0)) return;
+  let hub;
+  try { hub = await getApi('/expedicoes/hub'); } catch (e) {
+    st.exped = { ...x, lidoEm: x.lidoEm || 0, proximaMs: agora + (e.status === 401 || e.status === 403 ? SEM_SESSAO_ESPERA_MS / 3 : 5 * 60e3) };
+    await chrome.storage.local.set({ st });
+    return;
+  }
+  await lerExpedicoes(hub);
+}
+async function lerExpedicoes(hub) {
+  if (!hub || !hub.agoraMs) return;
+  const cfg = await lerCfg(), A = cfg.avisos;
+  const { st = {} } = await chrome.storage.local.get('st');
+  const x = st.exped || {}, agora = Date.now(), msgs = [];
+  const desvio = agora - hub.agoraMs;   // relógio do PC x do servidor
+  const nome = t => { const n = (hub.tiers || []).find(z => z.tier === t)?.nome; return n ? `${n} (Tier ${t})` : `Expedição Tier ${t}`; };
+  const a = hub.expedicaoAtiva, r = hub.relatorioPendente, f = hub.fila;
+  const prazo = a ? { votacao: a.votacaoAteMs, estendida: a.terminaEmMs }[a.estado] ?? a.objetivoEmMs : null;
+  const prazoMs = prazo ? prazo + desvio : null;
+
+  if (r?.id && x.avisouFim !== r.id) {
+    x.avisouFim = r.id;
+    if (A.expedicao) msgs.push(r.estado === 'falhou'
+      ? `🧭❌ <b>Expedição falhou:</b> ${SP.esc(nome(r.tier))}. Confirme o relatório e conserte o navio secundário.`
+      : `🧭✅ <b>Expedição terminou:</b> ${SP.esc(nome(r.tier))}. Vá ao Arquipélago resgatar o espólio.`);
+  }
+  if (a?.estado === 'votacao' && x.avisouVoto !== a.id) {
+    x.avisouVoto = a.id;
+    if (A.expedicaoVoto) msgs.push(`🧭🗳️ <b>${SP.esc(nome(a.tier))}</b> chegou ao objetivo. Vote: voltar com o espólio ou estender` +
+      (prazoMs ? ` (até ${SP.fmtQuando(prazoMs)}, faltam ${SP.fmtDur(prazoMs - agora)})` : '') + '.');
+  }
+  const c = f?.estado === 'confirmando' ? f.confirmacao : null;
+  if (c?.id && !c.euAceitei && x.avisouGrupo !== c.id) {
+    x.avisouGrupo = c.id;
+    if (A.expedicaoVoto) msgs.push(`🧭⏳ <b>Grupo completo</b> para ${SP.esc(nome(c.tier || f.tier))}! Você tem até 15 min para aceitar no jogo.`);
+  }
+
+  x.lidoEm = agora;
+  x.ativa = a ? { id: a.id, nome: nome(a.tier), estado: a.estado, prazoMs } : null;
+  x.relatorio = r ? { id: r.id, nome: nome(r.tier), estado: r.estado } : null;
+  x.fila = f ? { tier: f.tier, estado: f.estado } : null;
+  // próxima leitura: na fila, logo; com prazo, quando ele vencer (e a cada 15 min, porque a votação pode fechar antes)
+  x.proximaMs = f ? agora + EXPED_LOGO_MS : !a ? agora + EXPED_PARADO_MS
+    : prazoMs > agora ? Math.min(prazoMs + 15e3, agora + EXPED_ANDANDO_MS) : agora + EXPED_LOGO_MS;
+  st.exped = x;
+  await chrome.storage.local.set({ st });
+  if (msgs.length) await enviar(cfg, msgs);
+}
 
 // ---------- Ilha do Fantasma ----------
 // Emerge às 0h e às 12h (hora do aparelho) e fica 30 min no mapa. Não precisa do jogo: só confere o relógio
@@ -125,6 +185,9 @@ chrome.runtime.onMessage.addListener((msg, _sender, responder) => {
       responder({ ok: true });
     } else if (msg.tipo === 'bossDoJogo') {
       await serial(() => bossDaAba(msg.rodada));
+      responder({ ok: true });
+    } else if (msg.tipo === 'expedicoesDoJogo') {
+      await serial(() => lerExpedicoes(msg.dados));
       responder({ ok: true });
     } else if (msg.tipo === 'papagaioAchado') {
       await serial(() => achadoDoPapagaio(msg));
@@ -700,7 +763,7 @@ function textoChegada(boss, zona, inicioMs, agora, tipo) {
   if (!tipo && boss) tipo = /leviat/i.test(boss) ? 'pesca' : 'caca';
   const nome = boss || (tipo === 'pesca' ? 'Leviatã Abissal' : tipo === 'caca' ? 'Galeão Fantasma' : 'Boss Global');
   const qual = tipo === 'pesca' ? ' — 🎣 <b>boss de PESCA</b>' : tipo === 'caca' ? ' — ⚔️ <b>boss de CAÇA</b>'
-    : '\n❔ O jogo não diz se é caça ou pesca antes de surgir; aviso de novo quando ele aparecer.';
+    : '\n❔ O anúncio não disse qual é: Galeão = ⚔️ caça, Leviatã (serpente) = 🎣 pesca. Confirmo assim que ele surgir.';
   return `🦜 <b>Papagaio:</b> ${SP.esc(nome)} vai aparecer em <b>${SP.esc(SP.nomeZona(zona))}</b>${quando}${qual}\n` +
     'Sem PvP na zona · 15 Baús de Mithril sorteados entre quem der dano.';
 }
@@ -799,6 +862,13 @@ async function avisoDoPapagaio(msg) {
     return;
   }
   if (msg.zona && jaAvisouChegada(st, msg.zona, agora)) { await chrome.storage.local.set({ st }); return; }
+  if (!msg.tipoBoss) {
+    // o anúncio não trouxe o tipo: o servidor pode já mostrar a próxima rodada
+    try {
+      const r = (await getApi('/boss-global/atual')).rodada;
+      if (r?.zonaId === msg.zona && (r.inicioMs > agora || r.status === 'ativo')) { msg.tipoBoss = r.tipo; msg.boss = r.bossNome; }
+    } catch { /* avisa sem o tipo */ }
+  }
   st.ultimoAvisoBoss = { zona: msg.zona, em: agora };
   await chrome.storage.local.set({ st });
   st.papagaioPendente = { zona: msg.zona, em: agora, tipo: msg.tipoBoss || null };
